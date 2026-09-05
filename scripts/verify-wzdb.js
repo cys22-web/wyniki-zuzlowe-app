@@ -114,6 +114,25 @@ let logicalEventCount = 0;
 let logicalMultiTeamEvents = 0;
 let logicalFragmentedIndividualEvents = 0;
 const fragmentedIndividualEvents2026 = [];
+const knownFragmentedIndividualFixtures2026 = [
+  { date: "2026-01-04", league: "Australia", track: "Albury-Wodonga", competition: "IM Australii", round: "2 runda", capacity: "", participants: 17, fragments: 4, multiTeam: false, teams: [] },
+  { date: "2026-01-07", league: "Australia", track: "Mildura", competition: "IM Australii", round: "3 runda", capacity: "", participants: 16, fragments: 5, multiTeam: false, teams: [] },
+  { date: "2026-01-09", league: "Australia", track: "Gillman", competition: "IM Australii", round: "4 runda", capacity: "", participants: 17, fragments: 4, multiTeam: false, teams: [] },
+  { date: "2026-01-11", league: "Australia", track: "Gillman", competition: "IM Oceanii", round: "", capacity: "", participants: 17, fragments: 4, multiTeam: false, teams: [] },
+  { date: "2026-01-17", league: "Australia", track: "Mildura", competition: "Jason Lyons Solo Trophy", round: "", capacity: "", participants: 13, fragments: 3, multiTeam: false, teams: [] },
+  { date: "2026-01-27", league: "Argentyna", track: "Bahia Blanca", competition: "IM Argentyny", round: "8 runda", capacity: "", participants: 16, fragments: 4, multiTeam: false, teams: [] },
+  { date: "2026-02-21", league: "Gala lodowa", track: "Niska", competition: "Drift On Ice", round: "", capacity: "", participants: 6, fragments: 3, multiTeam: false, teams: [] },
+  { date: "2026-02-21", league: "Nowa Zelandia", track: "Invercargill", competition: "IM Nowej Zelandii", round: "", capacity: "", participants: 9, fragments: 3, multiTeam: false, teams: [] },
+  { date: "2026-03-08", league: "Włochy", track: "Lonigo", competition: "Turniej indywidualny", round: "", capacity: "", participants: 19, fragments: 3, multiTeam: false, teams: [] },
+  { date: "2026-04-02", league: "Polska", track: "Gniezno", competition: "Turnieju o Koronę Bolesława Chrobrego", round: "16 edycja", capacity: "", participants: 16, fragments: 2, multiTeam: false, teams: [] },
+  { date: "2026-05-09", league: "Niemcy", track: "Moorwinkelsdamm", competition: "Master of Speedway", round: "", capacity: "", participants: 16, fragments: 5, multiTeam: false, teams: [] },
+  { date: "2026-07-25", league: "Polska", track: "Bydgoszcz", competition: "MIMP", round: "Finał", capacity: "", participants: 18, fragments: 3, multiTeam: false, teams: [] },
+  { date: "2026-08-21", league: "USA", track: "Auburn", competition: "Speedway's Best Pair Championship", round: "", capacity: "", participants: 12, fragments: 6, multiTeam: false, teams: [] },
+  { date: "2026-08-30", league: "Słowacja", track: "Żarnowica", competition: "Zlata Prilba", round: "", capacity: "", participants: 20, fragments: 10, multiTeam: false, teams: [] },
+];
+const fragmentedFixtureIdentity = (event) => [
+  event.date, event.league, event.track, event.competition, event.round, event.capacity,
+].join("\u0000");
 const mergedEventExamples = [];
 let hallstavikDivisionOne = null;
 let hallstavikDivisionOneCount = 0;
@@ -159,11 +178,15 @@ for (const [season, refs] of Object.entries(database.events || {})) {
       if (season === "2026") {
         fragmentedIndividualEvents2026.push({
           date: event.eventDate,
+          league: event.league,
           track: event.track,
           competition: event.competition,
           round: event.round,
+          capacity: event.capacity,
           participants: event.count,
           fragments: event.fragmentCount,
+          multiTeam: event.multiTeam,
+          teams: event.teams,
         });
       }
     }
@@ -302,7 +325,17 @@ if (version.date_map_sha256 !== null) {
 }
 assert.ok(hallstavikDivisionOne, "Hallstavik Division 1 round 13 is missing");
 assert.ok(logicalMultiTeamEvents > 100, "Too few multi-team fragment groups were recognized across WZDB");
-assert.equal(logicalFragmentedIndividualEvents, 14, "The 13 established merges plus Žarnovica regressed");
+assert.ok(
+  logicalFragmentedIndividualEvents >= knownFragmentedIndividualFixtures2026.length,
+  "Fewer fragmented individual merges than the known fixture set"
+);
+for (const fixture of knownFragmentedIndividualFixtures2026) {
+  const matches = fragmentedIndividualEvents2026.filter((event) =>
+    fragmentedFixtureIdentity(event) === fragmentedFixtureIdentity(fixture)
+  );
+  assert.equal(matches.length, 1, `Known fragmented individual fixture is missing or duplicated: ${fixture.track} ${fixture.date}`);
+  assert.deepEqual(matches[0], fixture, `Known fragmented individual fixture regressed: ${fixture.track} ${fixture.date}`);
+}
 assert.equal(capacityBoundaryGroups2026.length, 10, "Unexpected number of mixed-capacity groups in 2026");
 assert.equal(hallstavikDivisionOneCount, 1, "Hallstavik Division 1 should be one logical event");
 assert.equal(hallstavikDivisionOne.count, 13, "Hallstavik event does not contain all 13 riders");
@@ -381,6 +414,7 @@ console.log(JSON.stringify({
   logicalMultiTeamEvents,
   logicalFragmentedIndividualEvents,
   fragmentedIndividualEvents2026,
+  knownFragmentedIndividualFixtures2026,
   capacityBoundaryGroups2026,
   mergedEventExamples,
   hallstavikDivisionOne: {
