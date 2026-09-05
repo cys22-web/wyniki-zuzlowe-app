@@ -46,6 +46,28 @@ test("version.json is always fetched with cache no-store", async () => {
   assert.equal(result.wzdb_sha256, NEW_HASH);
 });
 
+test("additional credits metadata stays backward-compatible with database updates", () => {
+  const creditedVersion = {
+    ...version,
+    credits: {
+      database_creator: "Adrian Cysarz",
+      database_owner: "Adrian Cysarz",
+      database_development: ["Adrian Cysarz", "Dawid Cysarz"],
+      technical_development: "Dawid Cysarz",
+      application_development: "Dawid Cysarz",
+      copyright: "© 2026 Adrian Cysarz i Dawid Cysarz",
+      rights: "All rights reserved",
+    },
+  };
+
+  assert.equal(update.validateVersion(creditedVersion), creditedVersion);
+  assert.equal(update.databaseUrl(creditedVersion), `${update.DB_URL}?v=${NEW_HASH}`);
+  assert.equal(
+    update.needsDatabaseUpdate({ wzdb_sha256: NEW_HASH }, creditedVersion),
+    false
+  );
+});
+
 test("each version check can bypass the shared raw GitHub cache", () => {
   assert.equal(update.versionUrl(100), `${update.VERSION_URL}?check=100`);
   assert.equal(update.versionUrl(101), `${update.VERSION_URL}?check=101`);
