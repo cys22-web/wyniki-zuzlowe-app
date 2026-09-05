@@ -59,9 +59,9 @@ test("panel exposes required filters, expandable issues and CSV export", () => {
   assert.match(app, /data-dq-track/);
 });
 
-test("data-quality assets are available offline in the v5.2.1 cache", () => {
+test("data-quality assets are available offline in the v5.2.2 cache", () => {
   assert.match(sw, /"data-quality\.js"/);
   assert.match(sw, /"data-quality-worker\.js"/);
-  assert.match(sw, /wz-v5-2-1-20260901-individual-event-merge/);
+  assert.match(sw, /wz-v5-2-2-20260905-authorship-rights/);
   assert.match(html, /<script src="data-quality\.js"><\/script>/);
 });

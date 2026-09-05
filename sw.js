@@ -1,4 +1,4 @@
-const CACHE_NAME = "wz-v5-2-1-20260901-individual-event-merge";
+const CACHE_NAME = "wz-v5-2-2-20260905-authorship-rights";
 const APP_SHELL = [
   "./",
   "index.html",
