@@ -6,7 +6,7 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
-for (const file of ["ui.js", "analysis-ui.js", "analytics.js", "theme.js", "app-core.js", "data-quality.js", "data-quality-worker.js", "db-update.js", "app.js", "sw.js"]) {
+for (const file of ["ui.js", "tracks.js", "analysis-ui.js", "analytics.js", "theme.js", "app-core.js", "data-quality.js", "data-quality-worker.js", "db-update.js", "app.js", "sw.js"]) {
   new vm.Script(read(file), { filename: file });
 }
 

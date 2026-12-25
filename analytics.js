@@ -127,7 +127,41 @@
       medianDelta: change("median"),
     };
   }
-  const api = { pct, groups, quantile, rides, summary, form };
+  const countries = new Map(
+    "Wielka Brytania|Chorwacja|Niemcy|Polska|Słowenia|Czechy|Włochy|Austria|Ukraina|Szwecja|Dania|Rumunia|USA|Argentyna|Rosja|Finlandia|Norwegia|Węgry|Francja|Słowacja|Belgia|Łotwa|Holandia|Bułgaria|Australia|Nowa Zelandia|RPA|Estonia|Kanada"
+      .split("|")
+      .map((v) => [core.filterLabel(v), v]),
+  );
+  const country = (league) => countries.get(core.filterLabel(league)) || "";
+  const trackKey = (r) =>
+    r.track
+      ? r.track +
+        (["miniżużel", "longtrack", "grasstrack", "gala lodowa"].includes(
+          core.filterLabel(r.league),
+        )
+          ? " · " + r.league
+          : "")
+      : "";
+  function compare(a, b, dir = "desc") {
+    if (a == null || b == null) return Number(a == null) - Number(b == null);
+    return (
+      (dir === "asc" ? 1 : -1) *
+      (typeof a === "number"
+        ? a - b
+        : String(a).localeCompare(String(b), "pl", { numeric: true }))
+    );
+  }
+  const api = {
+    country,
+    trackKey,
+    compare,
+    pct,
+    groups,
+    quantile,
+    rides,
+    summary,
+    form,
+  };
   if (typeof module === "object") module.exports = api;
   root.WZStats = api;
 })(

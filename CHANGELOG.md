@@ -27,3 +27,15 @@ Zaliczone testy Node.js (153), walidacja WZDB oraz scenariusz Chromium. Pomiar p
     profile 155.59999999997672
     filter 34.40000000002328
     compare 168.70000000006985
+
+## 6.2.0 · Analiza torów
+
+Sortowanie, filtry próby i okresu, pełne wyniki, forma, rozgrywki, progi i porównania. Zachowano warianty nazw oraz odrębne formaty zawodów. Kraj wyłącznie tam, gdzie pole źródłowe pozwala go wskazać.
+
+Zaliczone testy Node.js (154), walidacja WZDB oraz scenariusz Chromium. Pomiar pojedynczej próby w ms (zmienne obciążenie)
+
+    ready ms 4285.400000000023 23199
+    search 140.70000000006985
+    profile 210.70000000006985
+    filter 68.90000000002328
+    compare 354.5999999999767

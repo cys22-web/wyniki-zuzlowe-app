@@ -33,3 +33,13 @@ test("form periods are disjoint, underfilled prior stays null", () => {
   assert.equal(stats.form(r, 3).delta, 3);
   assert.equal(stats.form(r, 5).delta, null);
 });
+test("track identity and competition country are conservative", () => {
+  const r = { track: "Test", league: "Miniżużel" };
+  assert.notEqual(
+    stats.trackKey(r),
+    stats.trackKey({ ...r, league: "Polska" }),
+  );
+  assert.equal(stats.country("Ekstraliga"), "");
+  assert.equal(stats.country("NIemcy"), "Niemcy");
+  assert.equal(stats.compare(null, 4, "asc"), 1);
+});
