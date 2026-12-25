@@ -531,3 +531,33 @@ test("geo-6 · pisownia źródłowa i poprawiona wskazują ten sam tor oraz kraj
   assert.equal(unknownCountry, 0);
   assert.deepEqual(index, original);
 });
+
+test("Masarna i Avesta dają jeden tor, bez zmiany nazw źródłowych i liczby zawodów", () => {
+  const { db, index, add } = make();
+  add("Masarna", [0], "2016", "", "Szwecja");
+  add("Avesta", [0], "2025", "", "Sparing");
+  add("Masarna", [0], "2026", "", "Allsvenskan");
+  const original = structuredClone(index);
+  const { rows } = A.aggregate(db, index);
+  assert.deepEqual(totals(rows[0]), [3, 1, 1]);
+  assert.equal(A.groups(rows[0], "tracks")[0].label, "Avesta");
+  assert.equal(A.groups(rows[0], "countries")[0].label, "Szwecja");
+  assert.deepEqual(index, original);
+  assert.equal(L.resolve({ track: "Inny", home: "Masarna", season: 2026 }).country, "");
+});
+
+test("Queensland, Kent i Niska zachowują własne nazwy po przypisaniu kraju", () => {
+  for (const [track, country] of [
+    ["Queensland", "Australia"],
+    ["Kent", "Wielka Brytania"],
+    ["Niska", "Niemcy"],
+  ]) {
+    for (const season of [2010, 2026]) {
+      const venue = L.resolve({ track: track.toLowerCase(), season, league: "International" });
+      assert.equal(venue.country, country);
+      assert.equal(venue.label, track);
+    }
+    for (const season of [2009, 2027])
+      assert.equal(L.resolve({ track, season }).country, "");
+  }
+});

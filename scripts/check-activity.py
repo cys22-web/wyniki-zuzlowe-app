@@ -371,6 +371,11 @@ def upgrade(pw,folder,url,payload):
             assert js("""["Swingfield","St. Macaire","Forus","Zweibruecken","Walkerville","Napean","Natsbach"]
                 .map(track=>WZLocations.resolve({track, season:2026}).country)""")==[
                 "Wielka Brytania","Francja","Norwegia","Niemcy","RPA","Australia","Austria"]
+        if release >= (6, 5, 8):
+            assert js("""["Masarna","Avesta","Queensland","Kent","Niska"]
+                .map(track=>WZLocations.resolve({track, season:2026}).country)""")==[
+                "Szwecja","Szwecja","Australia","Wielka Brytania","Niemcy"]
+            assert js("WZLocations.resolve({track:'Masarna', season:2016}).label")=="Avesta"
         print("OK","offline process restart" if offline else "after upgrade","cache, DB, filters, favorites, mode, theme, review history, countries")
         assert not errors,errors
         ctx.close()

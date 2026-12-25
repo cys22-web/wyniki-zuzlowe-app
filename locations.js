@@ -3,7 +3,7 @@
 // Źródła, ograniczenia i zasady dopasowania w METODYKA.md.
 (function (root, core) {
   "use strict";
-  const version = "geo-6";
+  const version = "geo-7";
   const locations = {
     Polska: {
       Stanowice: "WZ-PL-Stanowice",
@@ -62,6 +62,7 @@
       Žarnovica: 3056589,
     },
     "Wielka Brytania": {
+      Kent: "WZ-GB-Kent",
       Swingfield: "WZ-GB-Swingfield",
       Thurrock: "WZ-GB-Thurrock",
       Middlesbrough: 2642607,
@@ -181,6 +182,7 @@
       København: 2618425,
     },
     Niemcy: {
+      Niska: "WZ-DE-Niska",
       Mulmshorn: "WZ-DE-Mulmshorn",
       Pfaffenhofen: "WZ-DE-Pfaffenhofen",
       Diedenbergen: "WZ-DE-Diedenbergen",
@@ -372,6 +374,7 @@
       "Santa Rosa": 3835994,
     },
     Australia: {
+      Queensland: "WZ-AU-Queensland",
       "North Brisbane": "WZ-AU-North-Brisbane",
       Brandon: "WZ-AU-Brandon",
       Bowen: "WZ-AU-Bowen",
@@ -459,6 +462,7 @@
   const key = core.canonicalTrackKey;
   const aliases = new Map(
     Object.entries({
+      Masarna: "Avesta",
       Freitel: "Freital",
       Natsbach: "Natschbach",
       Częstochwa: "Częstochowa",

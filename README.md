@@ -42,20 +42,22 @@ W 6.5.6 uzupełniono kraje kolejnych 19 nazw torów. W rankingu zapis „Grudzi�
 
 W 6.5.7 ranking uwzględnia m.in. Swingfield w Wielkiej Brytanii, Saint Macaire we Francji, Forus w Norwegii i Zweibrücken w Niemczech. Połączenie pisowni „St. Macaire” i „Saint Macaire” daje jeden tor. W wynikach i filtrach pozostają oryginalne zapisy.
 
-## Weryfikacja i powrót z 6.5.7
+W 6.5.8 w rankingu torów Masarna i Avesta są liczone razem jako Avesta (Szwecja). Dla Queensland, Kent i Niski przypisano potwierdzone kraje, zachowując nazwy z WZDB.
+
+## Weryfikacja i powrót z 6.5.8
 
 W katalogu źródłowym uruchom poniższe polecenia. Testy przeglądarkowe są osobne, wymagają Pythona 3.12 z Playwright i Chromium w /usr/bin/chromium. Generują dane testowe w pamięci, uruchamiają własny serwer na localhost i stosują tymczasowe profile. Próba aktualizacji korzysta z osobnego katalogu poprzedniego wydania.
 
 ```sh
 npm run check
 node --test tests/activity.test.js tests/compare-inputs-regression.test.js
-git worktree add --detach ../wz-656 bc24b66
-python scripts/check-activity.py views ../zrzuty-657
-python scripts/check-activity.py upgrade ../zrzuty-657 ../wz-656
-python scripts/check-activity.py bench ../zrzuty-657
+git worktree add --detach ../wz-657 0c418e4
+python scripts/check-activity.py views ../zrzuty-658
+python scripts/check-activity.py upgrade ../zrzuty-658 ../wz-657
+python scripts/check-activity.py bench ../zrzuty-658
 ```
 
-Aby cofnąć lokalną aktualizację, uruchom serwer z katalogu 6.5.6 pod tym samym adresem i portem. Otwórz aplikację online i poczekaj na wymianę powłoki. Sprawdź wersję i ulubionych. Nie usuwaj danych witryny ani IndexedDB. Nie ma migracji formatu bazy lub zapisów użytkownika. Osobny adres albo profil przeglądarki ma osobny magazyn danych.
+Aby cofnąć lokalną aktualizację, uruchom serwer z katalogu 6.5.7 pod tym samym adresem i portem. Otwórz aplikację online i poczekaj na wymianę powłoki. Sprawdź wersję i ulubionych. Nie usuwaj danych witryny ani IndexedDB. Nie ma migracji formatu bazy lub zapisów użytkownika. Osobny adres albo profil przeglądarki ma osobny magazyn danych.
 
 ## Profil zawodnika od 6.5.1
 

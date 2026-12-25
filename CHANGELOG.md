@@ -116,3 +116,8 @@ Zaliczone testy Node.js (164), walidacja WZDB oraz scenariusz Chromium. Pomiar p
 
 - Słownik geo-6 uwzględnia kraje 20 nazw z zestawienia 6.5.6, osiem poprawek pisowni i odpowiadające im zapisy. W rankingu Zweibruecken i Zweibrücken mają wspólny wpis. Dodano RPA.
 - W kopii WZDB z 16.12.2026 dopasowano 30 zapisów źródłowych w 180 zawodach i 2 001 udziałach. Pokrycie krajów wzrosło z 99,00% do 99,62%. Pozostały 63 nazwy oraz dwa oznaczenia braku nazwy.
+
+## 6.5.8 · Masarna i trzy przypisania krajów
+
+- Słownik geo-7 łączy nazwę toru Masarna z Avestą w Szwecji. Przypisano Queensland do Australii, Kent do Wielkiej Brytanii i Niskę do Niemiec. Filtry źródłowe i dane zawodów pozostały bez zmian.
+- W kopii WZDB z 16.12.2026 dopasowano 11 zawodów i 102 udziały. Pokrycie wzrosło z 99,62% do 99,65%. Pozostało 59 nazw oraz dwa oznaczenia braku nazwy.
