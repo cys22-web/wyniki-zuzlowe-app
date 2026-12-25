@@ -106,3 +106,8 @@ Zaliczone testy Node.js (164), walidacja WZDB oraz scenariusz Chromium. Pomiar p
 
 - Słownik geo-4 uwzględnia 10 potwierdzonych torów w siedmiu krajach. Dwanaście zapisów z WZDB obejmuje po dwie pisownie Moorwinkelsdamm oraz Lamothe-Landerron.
 - W kopii WZDB z 16.12.2026 przypisano kraj do kolejnych 887 zawodów i 10 936 udziałów. Pokrycie wzrosło z 94,91% do 98,31%. Pozostało 113 nazw i dwa oznaczenia braku nazwy.
+
+## 6.5.6 · Uzupełnienie krajów torów
+
+- Słownik geo-5 obsługuje 20 zapisów dla 19 potwierdzonych nazw w siedmiu krajach. Lubbenau i Lübbenau mają wspólny wpis. Dodano aliasy Grudziądza, Bielfeld, Osnabrucku i Luedinghausen.
+- W kopii WZDB z 16.12.2026 dopasowano 217 zawodów i 2 227 udziałów. Pokrycie wzrosło z 98,31% do 99,00% po zaokrągleniu. Pozostały 93 nazwy oraz dwa oznaczenia braku nazwy.

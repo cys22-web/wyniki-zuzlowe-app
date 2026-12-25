@@ -429,3 +429,51 @@ test("dwa warianty nazwy toru dają jeden tor i zachowują wszystkie zawody", ()
     { Moorwinkelsdamm: 2, "Lamothe-Landerron": 2, Auburn: 1, "City of Industry": 1 },
   );
 });
+
+test("geo-5 · potwierdzone nazwy, zakres sezonów i brak zgadywania po lidze", () => {
+  const cases = {
+    Polska: ["Stanowice", "skorzęcin", "Kostrzyn", "Grudziądza"],
+    Niemcy: [
+      "Diedenbergen", "Neuenknick", "Bielfeld", "Osnabrucku", "Geising",
+      "Hertingen", "Lubbenau", "Lübbenau", "Luedinghausen", "Freital",
+    ],
+    Australia: ["Albury-Wodonga"],
+    Holandia: ["Balkbrug"],
+    Norwegia: ["Mjosa"],
+    Szwecja: ["Lejonen", "Visby"],
+    Francja: ["Tayac"],
+  };
+  for (const [country, tracks] of Object.entries(cases)) {
+    for (const track of tracks) {
+      for (const season of [2009, 2010, 2026, 2027]) {
+        const venue = L.resolve({ track, season, league: "International" });
+        assert.equal(venue.country, season >= 2010 && season <= 2026 ? country : "", track);
+      }
+    }
+  }
+  assert.equal(L.resolve({ track: "Inny", season: 2026, league: "Niemcy" }).country, "");
+  assert.notEqual(
+    L.resolve({ track: "Lejonen", season: 2018 }).track,
+    L.resolve({ track: "Gislaved", season: 2018 }).track,
+  );
+});
+
+test("geo-5 · odmiana, literówka i warianty pisowni zachowują liczbę zawodów", () => {
+  const { db, index, add } = make();
+  for (const [variant, canonical] of [
+    ["Grudziądza", "Grudziądz"],
+    ["Bielfeld", "Bielefeld"],
+    ["Osnabrucku", "Osnabrück"],
+    ["Luedinghausen", "Lüdinghausen"],
+    ["Lubbenau", "Lübbenau"],
+  ]) {
+    add(variant);
+    add(canonical);
+    assert.deepEqual(L.resolve(index.at(-2)), L.resolve(index.at(-1)));
+  }
+  const original = structuredClone(index);
+  const { rows, unknownCountry } = A.aggregate(db, index);
+  assert.deepEqual(totals(rows[0]), [10, 5, 2]);
+  assert.equal(unknownCountry, 0);
+  assert.deepEqual(index, original);
+});

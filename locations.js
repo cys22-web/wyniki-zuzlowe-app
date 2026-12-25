@@ -3,9 +3,12 @@
 // Źródła, ograniczenia i zasady dopasowania w METODYKA.md.
 (function (root, core) {
   "use strict";
-  const version = "geo-4";
+  const version = "geo-5";
   const locations = {
     Polska: {
+      Stanowice: "WZ-PL-Stanowice",
+      Skorzęcin: "WZ-PL-Skorzecin",
+      Kostrzyn: "WZ-PL-Kostrzyn",
       Rędziny: 3087256,
       Toruń: 3083271,
       "Gorzów Wielkopolski": 3098722,
@@ -110,6 +113,8 @@
       Buxton: 2654141,
     },
     Szwecja: {
+      Lejonen: "WZ-SE-Lejonen",
+      Visby: "WZ-SE-Visby",
       Vetlanda: 2663293,
       Hallstavik: 2708426,
       Avesta: 2724231,
@@ -174,6 +179,12 @@
       København: 2618425,
     },
     Niemcy: {
+      Diedenbergen: "WZ-DE-Diedenbergen",
+      Neuenknick: "WZ-DE-Neuenknick",
+      Geising: "WZ-DE-Geising",
+      Hertingen: "WZ-DE-Hertingen",
+      Lübbenau: "WZ-DE-Lubbenau",
+      Freital: "WZ-DE-Freital",
       Wolfslake: "WZ-DE-Wolfslake",
       Moorwinkelsdamm: "WZ-DE-Moorwinkelsdamm",
       Dohren: "WZ-DE-Dohren",
@@ -257,6 +268,7 @@
       Wien: 2761369,
     },
     Holandia: {
+      Balkbrug: "WZ-NL-Balkbrug",
       Stadskanaal: 2746860,
       Loppersum: 2751429,
       Aduard: 2759961,
@@ -280,6 +292,7 @@
       Zolder: 2783197,
     },
     Francja: {
+      Tayac: "WZ-FR-Tayac",
       "Lamothe-Landerron": "WZ-FR-Lamothe-Landerron",
       Mâcon: 2996882,
       "Miramont-de-Guyenne": 2993753,
@@ -303,6 +316,7 @@
       Kouvola: 650859,
     },
     Norwegia: {
+      Mjosa: "WZ-NO-Mjosa",
       Elgane: "WZ-NO-Elgane",
       Skien: 3139075,
       Hommersåk: 3227582,
@@ -345,6 +359,7 @@
       "Santa Rosa": 3835994,
     },
     Australia: {
+      "Albury-Wodonga": "WZ-AU-Albury-Wodonga",
       Gillman: "AU-SA-5013-Gillman",
       Neerabup: "AU-WA-6031-Neerabup",
       Undera: "AU-VIC-3629-Undera",
@@ -421,6 +436,10 @@
   const key = core.canonicalTrackKey;
   const aliases = new Map(
     Object.entries({
+      Grudziądza: "Grudziądz",
+      Bielfeld: "Bielefeld",
+      Osnabrucku: "Osnabrück",
+      Luedinghausen: "Lüdinghausen",
       Moorwinkelsdam: "Moorwinkelsdamm",
       Berwick: "Berwick-upon-Tweed",
       Gorzów: "Gorzów Wielkopolski",

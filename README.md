@@ -38,20 +38,22 @@ W 6.5.4 dla Ipswich i Newcastle ranking odróżnia tory brytyjskie (GBR) i austr
 
 W 6.5.5 uzupełniono kraje dziesięciu torów na podstawie potwierdzonych przypisań. Ranking łączy warianty Moorwinkelsdam i Moorwinkelsdamm oraz Lamothe Landerron i Lamothe-Landerron. Każde zawody nadal widać pod oryginalną nazwą z WZDB.
 
-## Weryfikacja i powrót z 6.5.5
+W 6.5.6 uzupełniono kraje kolejnych 19 nazw torów. W rankingu zapis „Grudziądza” odpowiada Grudziądzowi, a „Lubbenau” i „Lübbenau” są liczone razem. Filtr toru nadal korzysta z oryginalnego zapisu.
+
+## Weryfikacja i powrót z 6.5.6
 
 W katalogu źródłowym uruchom poniższe polecenia. Testy przeglądarkowe są osobne, wymagają Pythona 3.12 z Playwright i Chromium w /usr/bin/chromium. Generują dane testowe w pamięci, uruchamiają własny serwer na localhost i stosują tymczasowe profile. Próba aktualizacji korzysta z osobnego katalogu poprzedniego wydania.
 
 ```sh
 npm run check
 node --test tests/activity.test.js tests/compare-inputs-regression.test.js
-git worktree add --detach ../wz-654 a5ea0fc
-python scripts/check-activity.py views ../zrzuty-655
-python scripts/check-activity.py upgrade ../zrzuty-655 ../wz-654
-python scripts/check-activity.py bench ../zrzuty-655
+git worktree add --detach ../wz-655 932b8a4
+python scripts/check-activity.py views ../zrzuty-656
+python scripts/check-activity.py upgrade ../zrzuty-656 ../wz-655
+python scripts/check-activity.py bench ../zrzuty-656
 ```
 
-Aby cofnąć lokalną aktualizację, uruchom serwer z katalogu 6.5.4 pod tym samym adresem i portem. Otwórz aplikację online i poczekaj na wymianę powłoki. Sprawdź wersję i ulubionych. Nie usuwaj danych witryny ani IndexedDB. Nie ma migracji formatu bazy lub zapisów użytkownika. Osobny adres albo profil przeglądarki ma osobny magazyn danych.
+Aby cofnąć lokalną aktualizację, uruchom serwer z katalogu 6.5.5 pod tym samym adresem i portem. Otwórz aplikację online i poczekaj na wymianę powłoki. Sprawdź wersję i ulubionych. Nie usuwaj danych witryny ani IndexedDB. Nie ma migracji formatu bazy lub zapisów użytkownika. Osobny adres albo profil przeglądarki ma osobny magazyn danych.
 
 ## Profil zawodnika od 6.5.1
 

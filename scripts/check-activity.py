@@ -349,19 +349,23 @@ def upgrade(pw,folder,url,payload):
         js("goHome();openRanks()")
         page.select_option("#rankForm [name=metric]","countries")
         assert page.inner_text('[data-pid="0"][data-measure=countries]').endswith("2")
-        if new_version in ("6.5.3","6.5.4","6.5.5"):
+        if new_version in ("6.5.3","6.5.4","6.5.5","6.5.6"):
             assert js("""["Berwick", "Gillman"].map(track=>WZLocations.resolve({track, season:2026}).country)""")==[
                 "Wielka Brytania","Australia"]
-        if new_version in ("6.5.4","6.5.5"):
+        if new_version in ("6.5.4","6.5.5","6.5.6"):
             assert js("""[["Ipswich","Championship"], ["Newcastle","Premiership"], ["Ipswich (AUS)","Australia"]]
                 .map(([track, league])=>WZLocations.resolve({track, league, season:2026}).country)""")==[
                 "Wielka Brytania","Wielka Brytania","Australia"]
-        if new_version=="6.5.5":
+        if new_version in ("6.5.5","6.5.6"):
             assert js("""["Fjelsted","Thurrock","Terenzano","Auburn","City of Industry","Wolfslake",
                 "Moorwinkelsdam","Moorwinkelsdamm","Dohren","Elgane","Lamothe Landerron","Lamothe-Landerron"]
                 .map(track=>WZLocations.resolve({track, season:2026, league:"International"}).country)""")==[
                 "Dania","Wielka Brytania","Włochy","USA","USA","Niemcy",
                 "Niemcy","Niemcy","Niemcy","Norwegia","Francja","Francja"]
+        if new_version=="6.5.6":
+            assert js("""["Grudziądza","Luedinghausen","Albury-Wodonga","Balkbrug","Mjosa","Lejonen","Tayac"]
+                .map(track=>WZLocations.resolve({track, season:2026}).country)""")==[
+                "Polska","Niemcy","Australia","Holandia","Norwegia","Szwecja","Francja"]
         print("OK","offline process restart" if offline else "after upgrade","cache, DB, filters, favorites, mode, theme, review history, countries")
         assert not errors,errors
         ctx.close()
