@@ -278,3 +278,68 @@ test("anulowanie po pierwszej porcji przerywa przeliczanie", async () => {
   assert.equal(yields, 2);
   assert.equal(r, undefined);
 });
+test("Berwick i Gillman uzupełniają kraje w rankingu wybranego sezonu", () => {
+  const { db, index, add } = make();
+  add("Berwick", [0], "2026", "", "Championship");
+  add("Berwick-upon-Tweed", [0], "2026", "", "International");
+  add("Gillman", [0], "2026", "", "Miniżużel");
+  add("Gillman", [0], "2009", "", "Australia");
+
+  const { rows, unknownCountry } = A.aggregate(db, index, {
+    from: "2026",
+    to: "2026",
+  });
+  assert.deepEqual(totals(rows[0]), [3, 2, 2]);
+  assert.equal(unknownCountry, 0);
+  assert.deepEqual(
+    A.groups(rows[0], "countries").map((g) => [g.label, g.items.length]),
+    [
+      ["Wielka Brytania", 2],
+      ["Australia", 1],
+    ],
+  );
+  assert.equal(L.resolve(index.at(-1)).country, "");
+});
+
+test("zweryfikowane nazwy miejsc i aliasy korzystają z lokalizacji niezależnie od ligi", () => {
+  const countries = {
+    Gorzów: "Polska",
+    Middlesbrough: "Wielka Brytania",
+    Highbridge: "Wielka Brytania",
+    Holstebro: "Dania",
+    Norrkoeping: "Szwecja",
+    Żarnowica: "Słowacja",
+    Guestrow: "Niemcy",
+    Pilzno: "Czechy",
+    Heusden: "",
+    "Heusden Zolder": "Belgia",
+    Neerabup: "Australia",
+    Undera: "Australia",
+    Uithuizen: "Holandia",
+    Ipswich: "",
+    Newcastle: "",
+  };
+  for (const [track, country] of Object.entries(countries)) {
+    assert.equal(
+      L.resolve({ track, season: 2010, league: "International" }).country,
+      country,
+      track,
+    );
+    assert.equal(
+      L.resolve({ track, season: 2027, league: "International" }).country,
+      "",
+      track,
+    );
+  }
+  for (const [a, b] of [
+    ["Gorzów", "Gorzów Wielkopolski"],
+    ["Norrkoeping", "Norrköping"],
+    ["Żarnowica", "Žarnovica"],
+    ["Veenord", "Veenoord"],
+  ]) {
+    assert.equal(
+      L.resolve({ track: a, season: 2026 }).track,
+      L.resolve({ track: b, season: 2026 }).track,
+    );
+  }
+});

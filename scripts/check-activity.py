@@ -300,11 +300,16 @@ def upgrade(pw,folder,url,payload):
     global source
     target=source
     source=Path(sys.argv[3]).resolve()
+    old_version=json.loads((source / "package.json").read_text())["version"]
+    new_version=json.loads((target / "package.json").read_text())["version"]
+    old_key="wz-pwa-controller-reload-v"+old_version.replace(".", "")
+    old_cache="wz-v"+old_version.replace(".", "-")+"-preview"
+    new_cache="wz-v"+new_version.replace(".", "-")+"-preview"
     ctx,page=session(pw,folder,url,payload,pwa=True)
     js=page.evaluate
-    page.wait_for_function("!sessionStorage.getItem('wz-pwa-controller-reload-v651')")
-    assert page.text_content(".appVersion")=="v6.5.1"
-    assert js("caches.keys()")==["wz-v6-5-1-preview"]
+    page.wait_for_function("key=>!sessionStorage.getItem(key)", arg=old_key)
+    assert page.text_content(".appVersion")=="v"+old_version
+    assert js("caches.keys()")==[old_cache]
     js("""selectPlayer(0);toggleFav();$('season').value='2025';applyFilters();
         $('thresholdLine').value='10,5';$('thresholdPoints').value='pointsBonus';
         setPlayerView('threshold');$('resultMode').value='compact';$('resultMode').onchange();
@@ -322,17 +327,17 @@ def upgrade(pw,folder,url,payload):
     page.add_init_script("sessionStorage.testDocumentCount=Number(sessionStorage.testDocumentCount||0)+1")
     source=target
     js("navigator.serviceWorker.getRegistration().then(r=>r.update()).then(()=>true)")
-    page.wait_for_function("document.querySelector('.appVersion')?.textContent==='v6.5.2'")
+    page.wait_for_function("v=>document.querySelector('.appVersion')?.textContent==='v'+v", arg=new_version)
     page.wait_for_function(ready)
     page.wait_for_timeout(6000)
     assert js("sessionStorage.testDocumentCount")=="1",js("sessionStorage.testDocumentCount")
-    print("OK same origin 6.5.1 -> 6.5.2, one controller reload")
+    print(f"OK same origin {old_version} -> {new_version}, one controller reload")
     for offline in [False,True]:
         if offline:
             ctx,page=session(pw,folder,url,payload,offline=True,pwa=True)
             js=page.evaluate
             assert not js("navigator.onLine")
-        assert js("caches.keys()")==["wz-v6-5-2-preview"]
+        assert js("caches.keys()")==[new_cache]
         assert js(record)==before
         assert js("favorites().includes('zawodnik 0000') && document.documentElement.dataset.theme==='dark' && $('resultMode').value==='compact'")
         js("selectPlayer(1)")
@@ -344,6 +349,9 @@ def upgrade(pw,folder,url,payload):
         js("goHome();openRanks()")
         page.select_option("#rankForm [name=metric]","countries")
         assert page.inner_text('[data-pid="0"][data-measure=countries]').endswith("2")
+        if new_version=="6.5.3":
+            assert js("""["Berwick", "Gillman"].map(track=>WZLocations.resolve({track, season:2026}).country)""")==[
+                "Wielka Brytania","Australia"]
         print("OK","offline process restart" if offline else "after upgrade","cache, DB, filters, favorites, mode, theme, review history, countries")
         assert not errors,errors
         ctx.close()

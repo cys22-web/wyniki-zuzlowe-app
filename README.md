@@ -32,20 +32,22 @@ Z listy przejdziesz do zawodów lub profilu. Przycisk **Wróć do zestawienia** 
 
 W **Jakości danych** otwórz **Porównaj pliki WZDB**. Zmiana samych zespołów lub stron uczestników w powtarzających się zawodach trafia do grupy wymagającej weryfikacji. Można ją wyeksportować do CSV. Porównanie nie wprowadza zmian do plików ani aktywnej bazy.
 
-## Weryfikacja i powrót z 6.5.2
+W 6.5.3 uzupełniono słownik krajów o Berwick, Gillman oraz inne miejscowości i warianty nazw potwierdzone w audycie. Alias może połączyć dwa zapisy tego samego toru w rankingu. Zachowana pozostaje oryginalna pisownia w bazie oraz na kartach zawodów.
 
-W katalogu źródłowym uruchom poniższe polecenia. Testy przeglądarkowe są osobne, wymagają Pythona 3.12 z Playwright i Chromium w /usr/bin/chromium. Generują dane testowe w pamięci, uruchamiają własny serwer na localhost i stosują tymczasowe profile. Próba aktualizacji korzysta z osobnego katalogu 6.5.1.
+## Weryfikacja i powrót z 6.5.3
+
+W katalogu źródłowym uruchom poniższe polecenia. Testy przeglądarkowe są osobne, wymagają Pythona 3.12 z Playwright i Chromium w /usr/bin/chromium. Generują dane testowe w pamięci, uruchamiają własny serwer na localhost i stosują tymczasowe profile. Próba aktualizacji korzysta z osobnego katalogu poprzedniego wydania.
 
 ```sh
 npm run check
 node --test tests/activity.test.js tests/compare-inputs-regression.test.js
-git worktree add --detach ../wz-651 812deaf
-python scripts/check-activity.py views ../zrzuty-652
-python scripts/check-activity.py upgrade ../zrzuty-652 ../wz-651
-python scripts/check-activity.py bench ../zrzuty-652
+git worktree add --detach ../wz-652 5eea4e2
+python scripts/check-activity.py views ../zrzuty-653
+python scripts/check-activity.py upgrade ../zrzuty-653 ../wz-652
+python scripts/check-activity.py bench ../zrzuty-653
 ```
 
-Aby cofnąć lokalną aktualizację, uruchom serwer z katalogu 6.5.1 pod tym samym adresem i portem. Otwórz aplikację online i poczekaj na wymianę powłoki. Sprawdź wersję i ulubionych. Nie usuwaj danych witryny ani IndexedDB. Nie ma migracji formatu bazy lub zapisów użytkownika. Osobny adres albo profil przeglądarki ma osobny magazyn danych.
+Aby cofnąć lokalną aktualizację, uruchom serwer z katalogu 6.5.2 pod tym samym adresem i portem. Otwórz aplikację online i poczekaj na wymianę powłoki. Sprawdź wersję i ulubionych. Nie usuwaj danych witryny ani IndexedDB. Nie ma migracji formatu bazy lub zapisów użytkownika. Osobny adres albo profil przeglądarki ma osobny magazyn danych.
 
 ## Profil zawodnika od 6.5.1
 

@@ -1,10 +1,11 @@
-// Wybrane miejscowości GeoNames (CC BY 4.0), identyfikatory geonameid.
+// Wybrane miejscowości GeoNames (CC BY 4.0), identyfikatory geonameid. Etykiety AU zawierają kod pocztowy.
 // Źródła, ograniczenia i zasady dopasowania w METODYKA.md.
 (function (root, core) {
   "use strict";
-  const version = "geo-1";
+  const version = "geo-2";
   const locations = {
     Polska: {
+      Rędziny: 3087256,
       Toruń: 3083271,
       "Gorzów Wielkopolski": 3098722,
       "Zielona Góra": 3080165,
@@ -57,6 +58,9 @@
       Žarnovica: 3056589,
     },
     "Wielka Brytania": {
+      Middlesbrough: 2642607,
+      Highbridge: 2646977,
+      Skegness: 2637762,
       Ipswich: 2646057,
       Sheffield: 2638077,
       Manchester: 2643123,
@@ -142,6 +146,9 @@
       Göteborg: 2711537,
     },
     Dania: {
+      Holstebro: 2620046,
+      Skærbæk: 2613539,
+      Horsens: 2619771,
       Vojens: 2610075,
       Esbjerg: 2622447,
       Slangerup: 2613451,
@@ -164,6 +171,20 @@
       København: 2618425,
     },
     Niemcy: {
+      Meißen: 2872155,
+      Berghaupten: 2950492,
+      Parchim: 2855441,
+      Osnabrück: 2856883,
+      Altrip: 2956891,
+      Hechthausen: 2908486,
+      Dingolfing: 2936909,
+      Melsungen: 2872028,
+      Pfarrkirchen: 2854179,
+      Lüdinghausen: 2875417,
+      Nordhastedt: 2861988,
+      Zweibrücken: 2803620,
+      Plattling: 2853310,
+      Schwarme: 2835223,
       Landshut: 2881485,
       Wittstock: 2807201,
       Güstrow: 2913433,
@@ -200,6 +221,7 @@
       Rīga: 456172,
     },
     Węgry: {
+      Mórahalom: 3047922,
       Debrecen: 721472,
       Miskolc: 717582,
       Gyula: 720334,
@@ -217,6 +239,7 @@
       Lendava: 3196681,
     },
     Włochy: {
+      "Giavera del Montello": 3176129,
       Lonigo: 3174587,
       "Badia Calavena": 3182581,
       Verona: 3164527,
@@ -227,6 +250,17 @@
       Wien: 2761369,
     },
     Holandia: {
+      Stadskanaal: 2746860,
+      Loppersum: 2751429,
+      Aduard: 2759961,
+      Vries: 2745189,
+      Staphorst: 2746839,
+      Joure: 2753197,
+      Blijham: 2758815,
+      Uithuizen: 2745970,
+      Noordwolde: 2749807,
+      Opende: 2749302,
+      Annen: 2759729,
       Assen: 2759633,
       Veenoord: 2745753,
       Groningen: 2755251,
@@ -239,11 +273,18 @@
       Zolder: 2783197,
     },
     Francja: {
+      Mâcon: 2996882,
+      "Miramont-de-Guyenne": 2993753,
+      Bellocq: 3033614,
       Marmande: 2995642,
       Morizès: 2991777,
       "La Réole": 3006979,
     },
     Finlandia: {
+      Hyvinkää: 656913,
+      Forssa: 659935,
+      Haapajärvi: 659681,
+      Nokia: 644450,
       Tampere: 634963,
       Varkaus: 632370,
       Kauhajoki: 653627,
@@ -254,6 +295,8 @@
       Kouvola: 650859,
     },
     Norwegia: {
+      Skien: 3139075,
+      Hommersåk: 3227582,
       Oslo: 3143244,
       Drammen: 3159016,
       Kristiansand: 3149318,
@@ -261,6 +304,7 @@
       Elverum: 3158300,
     },
     Ukraina: {
+      Chervonohrad: 710554,
       Lviv: 702550,
       Odesa: 698740,
       Rivne: 695594,
@@ -280,6 +324,9 @@
       Saransk: 498698,
     },
     Argentyna: {
+      "San Carlos de Bolívar": 3837855,
+      Carhué: 3862634,
+      "Trenque Lauquen": 3833875,
       "Bahía Blanca": 3865086,
       Daireaux: 3859538,
       "Carlos Casares": 3862607,
@@ -289,6 +336,12 @@
       "Santa Rosa": 3835994,
     },
     Australia: {
+      Gillman: "AU-SA-5013-Gillman",
+      Neerabup: "AU-WA-6031-Neerabup",
+      Undera: "AU-VIC-3629-Undera",
+      Tamworth: 2147497,
+      "Broken Hill": 2173911,
+      Rockhampton: 2151437,
       Adelaide: 2078025,
       "Kurri Kurri": 2160922,
       Mildura: 2157698,
@@ -310,6 +363,8 @@
       Perth: 2063523,
     },
     "Nowa Zelandia": {
+      "West Melton": 2179460,
+      Kihikihi: 2188853,
       Auckland: 2193733,
       Christchurch: 2192362,
       Wellington: 2179537,
@@ -317,6 +372,8 @@
       "Palmerston North": 2185018,
     },
     USA: {
+      Owego: 5130273,
+      "Rancho Cordova": 5385941,
       "Costa Mesa": 5339840,
       "San Bernardino": 5391710,
       Perris: 5382146,
@@ -333,6 +390,8 @@
       Shumen: 727233,
     },
     Estonia: {
+      Tabasalu: 588454,
+      "Kohtla-Nõmme": 591264,
       Tallinn: 588409,
       Tartu: 588335,
     },
@@ -351,6 +410,43 @@
   const key = core.canonicalTrackKey;
   const aliases = new Map(
     Object.entries({
+      Berwick: "Berwick-upon-Tweed",
+      Gorzów: "Gorzów Wielkopolski",
+      Norrkoeping: "Norrköping",
+      Nykoeping: "Nyköping",
+      Malmoe: "Malmö",
+      Oerebro: "Örebro",
+      Goeteborg: "Göteborg",
+      Linkoeping: "Linköping",
+      Żarnowica: "Žarnovica",
+      Guestrow: "Güstrow",
+      Miśnia: "Meißen",
+      Muehldorf: "Mühldorf",
+      "Neustadt/Donau": "Neustadt an der Donau",
+      "Neustadt Donau": "Neustadt an der Donau",
+      Osnabrueck: "Osnabrück",
+      Scheessel: "Scheeßel",
+      Lipsk: "Leipzig",
+      Glumsoe: "Glumsø",
+      Skaerbaek: "Skærbæk",
+      Lublana: "Ljubljana",
+      Debreczyn: "Debrecen",
+      Miszkolc: "Miskolc",
+      Pilzno: "Plzeň",
+      Koprzywnica: "Kopřivnice",
+      "Mariańskie Łaźnie": "Mariánské Lázně",
+      Seinaejoki: "Seinäjoki",
+      Haapajaervi: "Haapajärvi",
+      "Heusden-Zolder": "Zolder",
+      Veenord: "Veenoord",
+      Czerwonograd: "Chervonohrad",
+      Sheptytskyi: "Chervonohrad",
+      Bałakowo: "Balakovo",
+      Oktiabrsk: "Oktyabrsky",
+      Saławat: "Salavat",
+      Nowosybirsk: "Novosibirsk",
+      Bolivar: "San Carlos de Bolívar",
+      Stoke: "Stoke-on-Trent",
       Praga: "Praha",
       Prague: "Praha",
       Pilsen: "Plzeň",

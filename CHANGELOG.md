@@ -89,3 +89,9 @@ Zaliczone testy Node.js (164), walidacja WZDB oraz scenariusz Chromium. Pomiar p
 - Liczby otwierają wykazy z przejściem do zawodów. Braki lokalizacji są widoczne w podsumowaniu i osobnych grupach. Słownik GeoNames działa offline. Powrót do zestawienia zachowuje filtry, wybraną miarę, rozwinięte strony i przewinięcie.
 - Przy powtarzających się wydarzeniach porównywarka wykrywa zmianę samych zespołów lub przypisania strony uczestnika. Zachowano grupowe ostrzeżenie do ręcznej weryfikacji, szczegóły dla jednoznacznych wydarzeń i CSV.
 - Zaktualizowano powłokę PWA, manifest i kontrolę kompilacji. Bez migracji WZDB, profili i lokalnych zapisów użytkowników.
+
+## 6.5.3 · Lokalizacje torów w rankingu krajów
+
+- Berwick jest rozpoznawany jako Berwick-upon-Tweed w Wielkiej Brytanii, a Gillman jako tor w Australii Południowej. Uzupełniono dodatkowe lokalizacje i warianty pisowni, m.in. dla Gorzowa, Middlesbrough, Holstebro, Norrköping i Žarnovicy.
+- Zaktualizowano słownik offline do geo-2. W sprawdzonej kopii WZDB 94 dodatkowe etykiety otrzymały kraj. Pokrycie udziałów wzrosło z 78,85% do 92,74%. Przy wieloznaczności układ rankingu nadal wskazuje braki.
+- Zmieniono numer wersji powłoki PWA i sprawdzono aktualizację z 6.5.2, ponowny start offline oraz zachowanie ustawień.
