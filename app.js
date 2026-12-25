@@ -134,14 +134,15 @@ applyFilters=function(){if(currentPid===null)return;shown=60;const fy=$('season'
 function cmpFindPid(text){return rankedPlayers(text,1)[0]?.pid??null}
 function cmpSuggest(which){const inp=$(which==='A'?'cmpA':'cmpB'),box=$(which==='A'?'cmpSugA':'cmpSugB'),q=norm(inp.value);if(q.length<2){box.classList.add('hidden');return}const hits=rankedPlayers(q,10);box.innerHTML=hits.length?hits.map(({pid})=>{const p=DB.players[pid];return `<div class="cmpSugItem" data-cmp="${which}" data-pid="${pid}"><b>${esc(p[0])}</b><span>${esc(suggestionMeta(pid))}</span></div>`}).join(''):'<div class="cmpEmpty">Brak zawodnika</div>';box.classList.remove('hidden');box.querySelectorAll('[data-pid]').forEach(x=>x.onclick=()=>{const pid=+x.dataset.pid;if(which==='A'){cmpPidA=pid;$('cmpA').value=DB.players[pid][0]}else{cmpPidB=pid;$('cmpB').value=DB.players[pid][0]}box.classList.add('hidden')})}
 function cmpRows(pid){return (playerRefs[pid]||[]).map(([y,i])=>[y,DB.years[y][i],i])}
-function cmpFilterRows(rows){const fy=$('cmpSeason').value,fl=$('cmpLeague').value,fc=$('cmpComp').value,ft=$('cmpTrack').value;return rows.filter(([y,r])=>(!fy||y===fy)&&(!fl||CORE.filterLabel(val(r[8]))===CORE.filterLabel(fl))&&(!fc||CORE.filterLabel(val(r[10]))===CORE.filterLabel(fc))&&(!ft||CORE.canonicalTrackKey(val(r[9]))===CORE.canonicalTrackKey(ft)))}
+function comparisonVenue([,row]){return Stats.trackKey({track:val(row[9]),league:val(row[8])})}
+function cmpFilterRows(rows){const fy=$('cmpSeason').value,fl=$('cmpLeague').value,fc=$('cmpComp').value,ft=$('cmpTrack').value;return rows.filter(([y,r])=>(!fy||y===fy)&&(!fl||CORE.filterLabel(val(r[8]))===CORE.filterLabel(fl))&&(!fc||CORE.filterLabel(val(r[10]))===CORE.filterLabel(fc))&&(!ft||CORE.canonicalTrackKey(comparisonVenue([y,r]))===CORE.canonicalTrackKey(ft)))}
 function metricRecords(rows){return rows.map(([season,row])=>({season,points:val(row[1]),heats:val(row[2]),league:val(row[8]),track:val(row[9]),competition:val(row[10]),home:val(row[5]),away:val(row[6])}))}
 function cmpMetric(rows){return CORE.playerMetric(metricRecords(rows))}
 function fmtNum(x,d=2){return x===null||x===undefined?'—':Number(x).toFixed(d).replace('.',',')}
 function fmtScore(x){return x===null||x===undefined?'—':Number(x).toLocaleString('pl-PL',{maximumFractionDigits:2})}
 function fmtPointsMetric(metric){return metric.numeric?`${fmtScore(metric.total)}${metric.bonus?`+${fmtScore(metric.bonus)}`:''}`:'—'}
 function cmpDifference(a,b,digits=2){if(a===null||a===undefined||b===null||b===undefined)return '—';const diff=a-b;if(Math.abs(diff)<1e-9)return 'bez różnicy';const winner=diff>0?DB.players[cmpPidA][0]:DB.players[cmpPidB][0];return `+${Math.abs(diff).toFixed(digits).replace('.',',')} dla ${winner}`}
-function cmpFillFilters(){const previous=controlValues(['cmpSeason','cmpLeague','cmpComp','cmpTrack']);const left=cmpRows(cmpPidA),right=cmpRows(cmpPidB),rows=[...left,...right],sets={season:new Set(),league:new Set(),comp:new Set()};for(const [y,r] of rows){sets.season.add(y);sets.league.add(val(r[8]));sets.comp.add(val(r[10]))}options('cmpSeason',sets.season,'Wszystkie sezony',(a,b)=>b-a);options('cmpLeague',sets.league,'Wszystkie ligi / kraje');options('cmpComp',sets.comp,'Wszystkie rozgrywki');const tracks=CORE.comparisonTrackOptions(left.map(([,r])=>val(r[9])),right.map(([,r])=>val(r[9])));$('cmpTrack').innerHTML='<option value="">Wszystkie tory</option>'+tracks.map(track=>`<option value="${esc(track.value)}">${esc(track.value)} • ${track.scope==='both'?'obaj':track.scope==='left'?'tylko A':'tylko B'}</option>`).join('');for(const [id,value] of Object.entries(previous))if([...$(id).options].some(o=>o.value===value))$(id).value=value}
+function cmpFillFilters(){const previous=controlValues(['cmpSeason','cmpLeague','cmpComp','cmpTrack']);const left=cmpRows(cmpPidA),right=cmpRows(cmpPidB),rows=[...left,...right],sets={season:new Set(),league:new Set(),comp:new Set()};for(const [y,r] of rows){sets.season.add(y);sets.league.add(val(r[8]));sets.comp.add(val(r[10]))}options('cmpSeason',sets.season,'Wszystkie sezony',(a,b)=>b-a);options('cmpLeague',sets.league,'Wszystkie ligi / kraje');options('cmpComp',sets.comp,'Wszystkie rozgrywki');const tracks=CORE.comparisonTrackOptions(left.map(comparisonVenue),right.map(comparisonVenue));$('cmpTrack').innerHTML='<option value="">Wszystkie tory</option>'+tracks.map(track=>`<option value="${esc(track.value)}">${esc(track.value)} • ${track.scope==='both'?'obaj':track.scope==='left'?'tylko A':'tylko B'}</option>`).join('');for(const [id,value] of Object.entries(previous))if([...$(id).options].some(o=>o.value===value))$(id).value=value}
 function comparisonScope(){const parts=[$('cmpTrack').value,$('cmpSeason').value&&`sezon ${$('cmpSeason').value}`,$('cmpLeague').value,$('cmpComp').value].filter(Boolean);return parts.length?parts.join(' • '):'cała kariera'}
 function comparisonResultCard(item){const [y,r,index]=item,points=val(r[1])||'—',heats=val(r[2]),league=val(r[8]),track=val(r[9]),competition=val(r[10]),round=val(r[11]),home=val(r[5]),away=val(r[6]),teams=[home,away].filter(Boolean).join(' – '),ei=eventFromRow(y,index);return `<article class="cmpResultCard${ei===null?'':' clickable'}" ${ei===null?'':`tabindex="0" role="button" data-cmp-event-y="${esc(y)}" data-cmp-event-i="${ei}"`}><div><div class="eventYear">${esc(eventDateForRow(y,index)?fmtDate(eventDateForRow(y,index)):y)}</div><h4>${esc(competition||league||'Wynik')}</h4><p>${esc([track,league,round,teams].filter(Boolean).join(' • '))}</p>${heats?`<small>Biegi: ${heatMarkup(heats)}</small>`:''}</div><strong>${esc(points)}<small>pkt</small></strong></article>`}
 function renderComparisonResultColumn(id,rows,player,side){const shown=side==='A'?cmpShownA:cmpShownB,sorted=sortResultRefs(rows,'new'),visible=sorted.slice(0,shown),track=$('cmpTrack').value,empty=track?`Brak startów na torze ${track}`:'Brak startów dla wybranego zakresu',countLabel=rows.length===1?'1 wynik / start':`${rows.length.toLocaleString('pl-PL')} wyników / startów`;$(id).innerHTML=`<div class="cmpResultHead"><div><h3>${esc(player[0])}</h3><span>${countLabel}</span></div></div><div class="cmpResultItems">${visible.map(comparisonResultCard).join('')||`<div class="cmpResultEmpty">${esc(empty)}</div>`}</div>${shown<rows.length?`<button class="miniBtn cmpResultMore" data-cmp-more="${side}">Pokaż kolejne (${Math.min(40,rows.length-shown)})</button>`:''}`;$(id).querySelectorAll('[data-cmp-event-y]').forEach(card=>card.onclick=()=>openEventDetail(card.dataset.cmpEventY,+card.dataset.cmpEventI,'compare'));$(id).querySelector('[data-cmp-more]')?.addEventListener('click',()=>{if(side==='A')cmpShownA+=40;else cmpShownB+=40;renderComparisonResults()})}
@@ -593,6 +594,7 @@ $('clearFilters').onclick=clearProfileFiltersV45;$('statsClear').onclick=clearPr
 
 // ===== v5.0: lokalny panel jakości danych (audyt tylko na żądanie) =====
 const DATA_QUALITY_CATEGORY_LABELS={
+  scoring_format:'Format punktacji · informacja',repeated_result:'Powtórzony zawodnik w wydarzeniu',repeated_key:'Powielony klucz profilu',event_variant:'Zbliżone zawody',season_drop:'Spadek liczby wydarzeń',season_gap:'Przerwa sezonowa',round_gap:'Luka w rundach',
   split_candidate:'Kandydat do scalenia',small_event:'Podejrzanie małe wydarzenie',participant_outlier:'Nietypowa liczba uczestników',
   duplicate_event:'Możliwy duplikat wydarzenia',missing_date:'Brak daty',date_conflict:'Konflikt dat',start_number:'Numer startowy',
   track_alias_high:'Alias toru — HIGH',track_alias_review:'Alias toru — REVIEW',team_alias_high:'Alias drużyny — HIGH',
@@ -626,7 +628,7 @@ function fillDataQualityOptions(selectedSeason=dataQualityScope){
 
 function dataQualitySummaryTiles(summary){
   const tiles=[
-    ['HIGH',summary.HIGH,'high'],['REVIEW',summary.REVIEW,'review'],['Eventy',summary.suspiciousEvents],['Małe eventy',summary.smallEvents],
+    ['HIGH',summary.HIGH,'high'],['REVIEW',summary.REVIEW,'review'],['Zawody',summary.suspiciousEvents],['Mała obsada',summary.smallEvents],
     ['Duplikaty',summary.duplicateEvents],['Brak dat',summary.missingDates],['Konflikty dat',summary.dateConflicts],['Tory REVIEW',summary.trackReview],
     ['Drużyny REVIEW',summary.teamReview],['Zawodnicy REVIEW',summary.playerDuplicateCandidates]
   ];
@@ -641,14 +643,15 @@ function dataQualityIssueDetails(item){
 
 function dataQualityIssueCard(item){
   const keys=[...new Set([item.eventKey,...(item.eventKeys||[])].filter(Boolean))],actions=[];
-  for(const key of keys)actions.push(`<button class="miniBtn" data-dq-event="${esc(key)}">Otwórz event</button>`);
+  for(const key of keys)actions.push(`<button class="miniBtn" data-dq-event="${esc(key)}">Otwórz zawody</button>`);
   for(const key of [...new Set([item.playerKey,item.playerKeyA,item.playerKeyB].filter(Boolean))])actions.push(`<button class="miniBtn" data-dq-player="${esc(key)}">Profil zawodnika</button>`);
-  if(item.track)actions.push(`<button class="miniBtn" data-dq-track="${esc(item.track)}">Eventy na torze</button>`);
+  if(item.track)actions.push(`<button class="miniBtn" data-dq-track="${esc(item.track)}">Zawody na torze</button>`);
   const title=[item.competition,item.track,item.player,item.value].find(Boolean)||dataQualityCategory(item.category),meta=[item.season,item.date,item.league,item.round].filter(Boolean).join(' • ');
-  return `<details class="dqIssue" data-confidence="${esc(item.confidence)}"><summary><span class="dqConfidence">${esc(item.confidence)}</span><div><small>${esc(dataQualityCategory(item.category))}</small><h3>${esc(title)}</h3><p>${esc(meta||'Zakres ogólny bazy')}</p></div></summary><div class="dqIssueBody"><p>${esc(item.reason||'Wymaga ręcznej weryfikacji.')}</p><div class="dqIssueDetails">${dataQualityIssueDetails(item)}</div>${actions.length?`<div class="dqIssueActions">${actions.join('')}</div>`:''}</div></details>`;
+  return `<details class="dqIssue" data-confidence="${esc(item.confidence)}"><summary><span class="dqConfidence">${esc(item.confidence)}</span><div><small>${esc(dataQualityCategory(item.category))}</small><h3>${esc(title)}</h3><p>${esc(meta||'Zakres ogólny bazy')}</p></div></summary><div class="dqIssueBody">${reviewPanel(item)}<p>${esc(item.reason||'Wymaga ręcznej weryfikacji.')}</p><div class="dqIssueDetails">${dataQualityIssueDetails(item)}</div>${actions.length?`<div class="dqIssueActions">${actions.join('')}</div>`:''}</div></details>`;
 }
 
 function bindDataQualityIssueActions(){
+  bindReviews();
   $('dataQualityList').querySelectorAll('[data-dq-event]').forEach(button=>button.onclick=event=>{event.preventDefault();const ref=eventKeyMap.get(button.dataset.dqEvent);if(ref)navigateFromDataQuality(()=>openEventDetail(ref[0],ref[1],'data-quality'));else toast('Nie znaleziono wydarzenia w aktualnej bazie')});
   $('dataQualityList').querySelectorAll('[data-dq-player]').forEach(button=>button.onclick=event=>{event.preventDefault();const pid=findPidByKey(button.dataset.dqPlayer);if(pid>=0)navigateFromDataQuality(()=>selectPlayer(pid));else toast('Nie znaleziono zawodnika w aktualnej bazie')});
   $('dataQualityList').querySelectorAll('[data-dq-track]').forEach(button=>button.onclick=event=>{event.preventDefault();navigateFromDataQuality(()=>openEventsWithFilters({track:button.dataset.dqTrack}))});
@@ -662,12 +665,12 @@ function navigateFromDataQuality(action){
 
 function renderDataQuality(){
   if(!dataQualityReport)return;
-  dataQualityFiltered=WZDataQuality.filterIssues(dataQualityReport.issues,dataQualityFilters());
+  dataQualityFiltered=reviewFilter(WZDataQuality.filterIssues(dataQualityReport.issues,dataQualityFilters()));
   const diagnostics=dataQualityReport.diagnostics||{},season=$('dqSeason').value,seasonStats=season?diagnostics.seasonStats?.[season]:null,summary=WZDataQuality.summaryFor(dataQualityFiltered,diagnostics);
-  $('dataQualityState').innerHTML=seasonStats?`<b>Sezon ${esc(season)}</b><span>${dataQualityNumber(seasonStats.records)} rekordów • ${dataQualityNumber(seasonStats.events)} logical events • ${dataQualityNumber(seasonStats.datedEvents)} z datą</span>`:`<b>Wszystkie sezony</b><span>${dataQualityNumber(diagnostics.recordCount)} rekordów • ${dataQualityNumber(diagnostics.eventCount)} logical events • audyt tylko do odczytu</span>`;
-  dataQualitySummaryTiles(summary);$('dataQualityCount').textContent=`${dataQualityNumber(dataQualityFiltered.length)} problemów`;
+  $('dataQualityState').innerHTML=seasonStats?`<b>Sezon ${esc(season)}</b><span>${dataQualityNumber(seasonStats.records)} rekordów • ${dataQualityNumber(seasonStats.events)} wydarzeń • ${dataQualityNumber(seasonStats.datedEvents)} z datą</span>`:`<b>Wszystkie sezony</b><span>${dataQualityNumber(diagnostics.recordCount)} rekordów • ${dataQualityNumber(diagnostics.eventCount)} wydarzeń • audyt tylko do odczytu</span>`;
+  dataQualitySummaryTiles(summary);$('dataQualityCount').textContent=`${dataQualityNumber(dataQualityFiltered.length)} sygnałów`;
   const visible=dataQualityFiltered.slice(0,dataQualityShown);$('dataQualityShown').textContent=visible.length?`Pokazano ${dataQualityNumber(visible.length)} z ${dataQualityNumber(dataQualityFiltered.length)}`:'';
-  $('dataQualityList').innerHTML=visible.length?visible.map(dataQualityIssueCard).join(''):'<div class="panel empty">Brak problemów dla wybranych filtrów.</div>';
+  $('dataQualityList').innerHTML=visible.length?visible.map(dataQualityIssueCard).join(''):'<div class="panel empty">Brak sygnałów dla wybranych filtrów.</div>';
   $('dataQualityMore').classList.toggle('hidden',visible.length>=dataQualityFiltered.length);$('dataQualityExport').disabled=!dataQualityFiltered.length;bindDataQualityIssueActions();
 }
 
@@ -677,15 +680,16 @@ async function runDataQualityAudit(force=false,season=$('dqSeason').value){
   try{
     if(!force){
       const cached=await idbGet(WZDataQuality.auditCacheKey(hash,scope)).catch(()=>null);
-      if(WZDataQuality.isAuditCacheCurrent(cached,hash,scope)){dataQualityReport=cached.report;dataQualityHash=hash;dataQualityScope=scope;fillDataQualityOptions(scope);renderDataQuality();setDataQualityStatus(`Audyt z pamięci podręcznej • ${new Date(dataQualityReport.generatedAt).toLocaleString('pl-PL')}`,'ready');return}
+      if(WZDataQuality.isAuditCacheCurrent(cached,hash,scope)&&cached.report.version===2){dataQualityReport=cached.report;dataQualityHash=hash;dataQualityScope=scope;fillDataQualityOptions(scope);renderDataQuality();setDataQualityStatus(`Audyt z pamięci podręcznej • ${new Date(dataQualityReport.generatedAt).toLocaleString('pl-PL')}`,'ready');return}
     }
     setDataQualityStatus(scope?`Przygotowuję audyt sezonu ${scope}…`:'Przygotowuję audyt wszystkich sezonów…');
     let report;
     if(typeof Worker!=='undefined')report=await new Promise((resolve,reject)=>{const worker=new Worker('data-quality-worker.js');worker.onmessage=event=>{const message=event.data||{};if(message.type==='progress')setDataQualityStatus(message.message);else if(message.type==='done'){worker.terminate();resolve(message.report)}else if(message.type==='error'){worker.terminate();reject(new Error(message.message))}};worker.onerror=error=>{worker.terminate();reject(new Error(error.message||'Błąd workera audytu'))};worker.postMessage({database:DB,hash,seasons})});
     else{await new Promise(resolve=>setTimeout(resolve));const started=performance.now(),buildStarted=performance.now(),input=WZDataQuality.buildAuditInput(DB,{hash,seasons}),buildMs=performance.now()-buildStarted;setDataQualityStatus('Analizuję jakość danych…');await new Promise(resolve=>setTimeout(resolve));report=WZDataQuality.auditDataQuality(input,{hash});report.buildMs=buildMs;report.totalMs=performance.now()-started}
+    if(hash!==currentDataQualityHash())return;
     dataQualityReport=report;dataQualityHash=hash;dataQualityScope=scope;fillDataQualityOptions(scope);renderDataQuality();
     await idbPut(WZDataQuality.auditCacheKey(hash,scope),{hash,season:scope,report}).catch(()=>{});
-    setDataQualityStatus(`Audyt gotowy • ${dataQualityNumber(report.issues.length)} problemów • ${Math.round(report.totalMs||report.durationMs)} ms`,'ready');
+    setDataQualityStatus(`Audyt gotowy • ${dataQualityNumber(report.issues.length)} sygnałów • ${Math.round(report.totalMs||report.durationMs)} ms`,'ready');
   }catch(error){setDataQualityStatus(`Audyt nie powiódł się: ${error.message||String(error)}`,'error')}
   finally{dataQualityRunning=false;$('dataQualityRerun').disabled=false}
 }
@@ -713,7 +717,7 @@ const _currentRouteDataQuality=currentRoute;currentRoute=function(){return !$('d
 const _captureViewContextDataQuality=captureViewContext;captureViewContext=function(){const context=_captureViewContextDataQuality();if(context.route.view==='data-quality')Object.assign(context,{controls:controlValues(['dqSeason','dqConfidence','dqCategory','dqLeague','dqTrack','dqSort']),dataQualityShown});return context};
 const _applyRouteDataQuality=applyRoute;applyRoute=async function(route,context=null){const next=CORE.normalizeRoute(route);if(next.view!=='data-quality')return await _applyRouteDataQuality(route,context);routeApplying=true;try{const season=context?.controls&&Object.hasOwn(context.controls,'dqSeason')?context.controls.dqSeason:undefined;await openDataQuality({historyUpdate:false,season});if(context?.controls){setControlValues(context.controls);dataQualityShown=Math.max(80,Number(context.dataQualityShown)||80);renderDataQuality()}}finally{routeApplying=false}if(context)await restoreScroll(context.scrollY)};
 
-const _activateDBDataQuality=activateDB;activateDB=async function(db){resetExplore();dataQualityReport=null;dataQualityHash='';dataQualityScope=null;hideDataQuality();return await _activateDBDataQuality(db)};
+const _activateDBDataQuality=activateDB;activateDB=async function(db){resetExplore();clearCoverage();dataQualityReport=null;dataQualityHash='';dataQualityScope=null;hideDataQuality();return await _activateDBDataQuality(db)};
 
 $('dataQualityBtn').onclick=()=>void openDataQuality();
 $('dataQualityBack').onclick=()=>{if(history.length>1)history.back();else void applyRoute({view:'home'})};
@@ -754,5 +758,6 @@ for(const id of ['season','league','comp','track','within','thresholdPlace','thr
 const syncCompareFilters=setupFacets('compare',['cmpSeason','cmpLeague','cmpComp','cmpTrack'],'cmpClear');
 const syncEventFilters=setupFacets('event',['eventSeason','eventType','eventLeague','eventTrack','eventComp'],'eventClear');
 setupControls();
+setupReviews();
 watchNavigation();
 startup();

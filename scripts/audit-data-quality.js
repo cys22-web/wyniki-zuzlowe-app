@@ -16,7 +16,16 @@ function run(label, seasons) {
   const model = quality.buildAuditInput(database, { hash, seasons });
   const buildMs = performance.now() - buildStarted;
   const report = quality.auditDataQuality(model, { hash });
+  const byCategory = {};
+  const reviewIds = new Set();
+  for (const issue of report.issues) {
+    byCategory[issue.category] = (byCategory[issue.category] || 0) + 1;
+    if (!issue.reviewId || reviewIds.has(issue.reviewId)) throw Error("Missing or repeated review ID");
+    reviewIds.add(issue.reviewId);
+  }
   return {
+    reviewIds: reviewIds.size,
+    byCategory,
     label,
     buildMs,
     auditMs: report.durationMs,

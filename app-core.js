@@ -952,7 +952,14 @@
     if (!home || !away || !match || rows.length < 6) return unknown;
     const homeScore = Number(match[1].replace(",", "."));
     const awayScore = Number(match[2].replace(",", "."));
-    const points = rows.map((record) => parsePointsBreakdown(record.points).points ?? 0);
+    // Explicit non-starters contribute nothing to a team sum. Missing scores cannot confirm a split.
+    const points = [];
+    for (const row of rows) {
+      const result = parsePointsBreakdown(row.points);
+      if (result.reliable) points.push(result.points);
+      else if (/^(?:z\/?z|r\/r|ns|zastępstwo zawodnika)$/i.test(String(row.points).trim())) points.push(0);
+      else return unknown;
+    }
     const candidates = [];
     for (let split = 3; split <= rows.length - 3; split += 1) {
       const left = points.slice(0, split).reduce((sum, value) => sum + value, 0);

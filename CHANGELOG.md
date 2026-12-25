@@ -63,3 +63,15 @@ Zaliczone testy Node.js (157), walidacja WZDB oraz scenariusz Chromium. Pomiar p
     profile 192.5999999998603
     filter 84.9000000001397
     compare 451.10000000009313
+
+## 6.5.0 · Audyt jakości i porównanie WZDB
+
+Lokalne statusy z historią, powtórzenia, bonusy, luki rund i sezonów, kompletność, porównanie plików w Web Workerze oraz CSV. Zaostrzono klasyfikację gospodarzy i gości przy brakach, rozdzielono minitory w porównaniach. Bez zmian źródłowej bazy i bez automatycznych korekt. W kopii grudniowej jest 47 070 sygnałów, w tym 19 630 informacji o formacie punktacji. Zaliczone testy aktualizacji, pracy offline, odczytu syntetycznych arkuszy oraz historii po przeładowaniu.
+
+Zaliczone testy Node.js (164), walidacja WZDB oraz scenariusz Chromium. Pomiar pojedynczej próby w ms (zmienne obciążenie)
+
+    ready ms 5498.799999999814 23199
+    search 185.9000000001397
+    profile 134.9000000001397
+    filter 67.70000000018626
+    compare 339.0999999998603

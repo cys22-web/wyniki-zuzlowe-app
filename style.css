@@ -5426,3 +5426,14 @@ body:has(#explore[open]){overflow:hidden}
 #entity .eventCard{margin:8px 0}
 #catalogList .metricsTable td:last-child{white-space:normal;min-width:170px}
 #catalogBack{margin-top:12px}
+.reviewItem{padding:10px;background:var(--surface-soft);border-radius:8px;font-size:13px;overflow-wrap:anywhere}
+.reviewItem .sub,#reviewTools .sub{white-space:normal;overflow:visible;font-size:13px}
+#reviewTools label,.reviewItem label{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+#reviewTools select,.reviewItem select{width:auto;max-width:100%;font-size:15px;min-height:40px}
+#coverageBody,#diffSummary{max-height:48vh;overflow:auto}
+#diffSummary td{white-space:normal;overflow-wrap:anywhere;min-width:120px}
+[data-theme=dark] .dqTile[data-state=high] strong { color:var(--danger) }
+[data-theme=dark] .dqTile[data-state=review] strong { color:var(--warning) }
+.dqTile span,.dqIssue summary small,.dqConfidence { font-size:12px }
+.dqIssue .dqConfidence { width:fit-content }
+.dqIssue summary h3,.dqIssueBody { overflow-wrap:anywhere }
