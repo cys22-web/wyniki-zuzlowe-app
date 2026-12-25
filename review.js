@@ -110,7 +110,7 @@ function showCoverage() {
 }
 function downloadReviewCSV(csv, filename) {
   const link = document.createElement("a");
-  const url = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }));
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   link.href = url;
   link.download = filename;
   document.body.appendChild(link);
@@ -155,7 +155,7 @@ function showMissingLocations() {
   button.hidden = !issues.length;
   button.onclick = () => {
     const fields = ["season", "date", "eventKey", "title", "track", "league", "round", "reason"];
-    downloadReviewCSV(WZDataQuality.issuesToCSV(issues, fields), "wz-braki-lokalizacji.csv");
+    downloadReviewCSV("\ufeff" + WZDataQuality.issuesToCSV(issues, fields), "wz-braki-lokalizacji.csv");
   };
 }
 
