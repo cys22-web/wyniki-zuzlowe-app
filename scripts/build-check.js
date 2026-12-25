@@ -6,7 +6,7 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
-for (const file of ["ui.js", "directory.js", "rankings.js", "tracks.js", "analysis-ui.js", "analytics.js", "theme.js", "app-core.js", "data-quality.js", "data-quality-worker.js", "db-update.js", "app.js", "sw.js"]) {
+for (const file of ["ui.js", "review.js", "diff-worker.js", "directory.js", "rankings.js", "tracks.js", "analysis-ui.js", "analytics.js", "theme.js", "app-core.js", "data-quality.js", "data-quality-worker.js", "db-update.js", "app.js", "sw.js"]) {
   new vm.Script(read(file), { filename: file });
 }
 
@@ -64,6 +64,11 @@ assert.equal(core.latestEventRefs([
 ], 1)[0].order, 5);
 
 const serviceWorker = read("sw.js");
+const shell = JSON.parse(serviceWorker.match(/const APP_SHELL = (\[[^;]+\]);/)[1].replace(/,\s*\]/, "]"));
+for (const asset of shell) assert.ok(fs.existsSync(path.join(root, asset)), "Missing offline file " + asset);
+for (const asset of [...Array.from(html.matchAll(/<script[^>]+src="([^"]+)"/g), m => m[1]), "diff-worker.js", "data-quality-worker.js"]) {
+  assert.ok(shell.includes(asset), "Missing offline script " + asset);
+}
 assert.match(serviceWorker, /isDatabaseRequest/);
 assert.match(serviceWorker, /event\.respondWith\(fetch\(event\.request, \{ cache: "no-store" \}\)\)/);
 assert.match(serviceWorker, /skipWaiting/);

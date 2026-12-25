@@ -157,7 +157,15 @@ test("global search reuses the main field and routes each grouped result", () =>
 
 test("canonical track and team aliases stay in the PWA filtering layer", () => {
   assert.match(app, /CORE\.canonicalDisplayValues/);
-  assert.match(app, /CORE\.canonicalTrackKey\(val\(r\[9\]\)\)/);
+  assert.ok(app.includes("CORE.canonicalTrackKey(comparisonVenue([y,r]))"));
+  const filter = require("node:vm").runInNewContext(
+    app.slice(app.indexOf("function comparisonVenue"),app.indexOf("function metricRecords"))+";cmpFilterRows",
+    { CORE:require("../app-core.js"), Stats:require("../analytics.js"), val:x=>x,
+      $:id=>({value:id==="cmpTrack"?"City-Park · Miniżużel":""}) }
+  );
+  const entry=league=>["2026",{8:league,9:"City Park"}];
+  const mini=entry("Miniżużel");
+  assert.deepEqual(filter([entry("Polska"),mini]),[mini]);
   assert.match(app, /CORE\.buildGlobalSearchIndex/);
   assert.doesNotMatch(app, /stableEventKey\([^)]*canonicalTrackKey/);
 });

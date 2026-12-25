@@ -430,8 +430,8 @@
             playerKey: a.key,
           }, [
             swapped ? "zamieniona kolejność członów" : distance === 0 ? "identyczna nazwa znormalizowana" : "różnica jednej litery",
-            birthMatch ? "zgodna data urodzenia" : "",
-            nationMatch ? "zgodna narodowość" : "",
+            birthMatch ? "zgodna data urodzenia" : knownIdentity(a.birthDate)&&knownIdentity(b.birthDate)?"różne daty urodzenia":"",
+            nationMatch ? "zgodna narodowość" : knownIdentity(a.nationality)&&knownIdentity(b.nationality)?"różna narodowość":"",
             overlap ? "nakładające się sezony" : "",
           ].filter(Boolean).join("; "));
           Object.assign(result, {
@@ -631,20 +631,25 @@
         const points = CORE.parsePointsBreakdown(player.points);
         const heats = CORE.parseHeats(player.heats);
         const rawHeats = text(player.heats);
-        const numericHeatTokens = rawHeats.split(",").map((token) => Number(token.trim().replace("*", "").replace(",", "."))).filter(Number.isFinite);
+        const numericHeatTokens = rawHeats.split(",").filter(t=>t.trim()).map((token) => Number(token.trim().replace("*", "").replace(",", "."))).filter(Number.isFinite);
         const standardSpeedwayScale = !(/\d\.\d/.test(rawHeats) && !rawHeats.includes(",")) && numericHeatTokens.length > 0 && numericHeatTokens.every((value) => value >= 0 && value <= 3);
         const reasons = [];
         let confidence = "REVIEW";
-        if (heats.unknown >= 2 || (heats.tokens >= 3 && heats.unknown / heats.tokens >= 0.4)) reasons.push(`${heats.unknown} nierozpoznanych tokenów biegowych`);
+        if (!points.reliable && text(player.points)) reasons.push("niejednoznaczny zapis punktów");
+        if (heats.rides && !heats.unknown && points.reliable && heats.bonus !== points.bonus) {
+          reasons.push(event.classicTeam || heats.bonus ? "bonusy w wyniku i biegach różnią się" : "dodatkowy człon wyniku bez gwiazdek, możliwy finał lub baraż");
+        }
+        if (heats.unknown) reasons.push(`${heats.unknown} nierozpoznanych tokenów biegowych`);
         if (heats.rides > 9) reasons.push(`nietypowa liczba biegów: ${heats.rides}`);
         if (standardSpeedwayScale && points.pointsReliable && heats.rides > 0 && points.points > heats.rides * 4) {
           reasons.push(`punkty ${points.points} przekraczają 4 × ${heats.rides} biegów`);
           if (heats.unknown === 0) confidence = "HIGH";
-        } else if (standardSpeedwayScale && points.pointsReliable && heats.rides > 0 && heats.unknown === 0 && Math.abs(points.points - heats.points) > 2) {
+        } else if (standardSpeedwayScale && points.pointsReliable && heats.rides > 0 && heats.unknown === 0 && Math.abs(points.points - heats.points) > 1e-8) {
           reasons.push(`punkty ${points.points} nie zgadzają się z sumą biegów ${heats.points}`);
         }
         if (!reasons.length) continue;
-        const result = issue("points_heats", confidence, {
+        const ambiguous=reasons.length===1 && /^(niejednoznaczny|dodatkowy)/.test(reasons[0]);
+        const result = issue(ambiguous?"scoring_format":"points_heats", confidence, {
           ...event,
           player: player.name,
           playerKey: player.playerKey || player.key,
@@ -697,6 +702,250 @@
     };
   }
 
+  function extraChecks(input) {
+    const warnings = [],
+      events = input.events || [];
+    for (const ev of events) {
+      const seen = new Map();
+      for (const row of participants(ev)) {
+        const key = participantKey(row);
+        if (!key) continue;
+        if (seen.has(key)) {
+          const first = seen.get(key);
+          const clean = (s) => normalize(s).replace(/\s/g, "");
+          const same =
+            clean(row.points) === clean(first.points) && clean(row.heats) === clean(first.heats);
+          warnings.push(
+            issue(
+              "repeated_result",
+              "REVIEW",
+              {
+                ...ev,
+                player: row.name,
+                playerKey: key,
+                rowStart: first.rowIndex,
+                rowEnd: row.rowIndex,
+                value: [first.points, first.heats, row.points, row.heats].join(" | "),
+              },
+              same
+                ? "Ten sam zawodnik i wynik po pominięciu formatowania. Sprawdź powtórzenie."
+                : "Ten sam identyfikator zawodnika ma różne wpisy w zawodach. Sprawdź role i kategorie.",
+            ),
+          );
+        } else seen.set(key, row);
+      }
+    }
+    for (const [key, players] of groupBy(input.players, (p) => p.key)) {
+      if (!key || players.length < 2) continue;
+      const item = issue(
+        "repeated_key",
+        "HIGH",
+        { playerKey: key, player: players.map((p) => p.name).join(" / "), value: key },
+        "Powtarza się klucz profilu. Sprawdź tożsamość bez scalania danych.",
+      );
+      item.seasons = [...new Set(players.flatMap((p) => p.seasons || []))];
+      warnings.push(item);
+    }
+    const dated = events.filter((e) => validISODate(e.eventDate) && e.track);
+    for (const list of groupBy(dated, (e) =>
+      JSON.stringify([e.season, e.eventDate, normalize(e.track), e.capacity, e.type]),
+    ).values()) {
+      for (let i = 0; i < list.length; i++)
+        for (let j = i + 1; j < list.length; j++) {
+          const a = list[i],
+            b = list[j];
+          if (a.competition === b.competition && a.round === b.round) continue;
+          if (jaccard(participantSet(a), participantSet(b)) < 0.75) continue;
+          const item = issue(
+            "event_variant",
+            "REVIEW",
+            { ...a, value: [b.competition, b.round, b.eventKey].join(" ") },
+            "Ten sam tor, data, klasa i co najmniej 75% wspólnych uczestników. Porównaj nazwy i rundy.",
+          );
+          item.eventKeys = [a.eventKey, b.eventKey];
+          warnings.push(item);
+        }
+    }
+    for (const list of groupBy(events, (e) =>
+      JSON.stringify([e.season, e.league, e.competition, e.capacity]),
+    ).values()) {
+      const rounds = new Map();
+      for (const e of list) {
+        const m = /^(\d{1,3})\s*\.?\s*runda$/i.exec(text(e.round));
+        if (m) rounds.set(+m[1], e);
+      }
+      const nums = [...rounds.keys()].sort((a, b) => a - b);
+      for (let i = 1; i < nums.length; i++)
+        if (nums[i] > nums[i - 1] + 1) {
+          warnings.push(
+            issue(
+              "round_gap",
+              "REVIEW",
+              rounds.get(nums[i]),
+              "Przerwa między rundami " +
+                nums[i - 1] +
+                " i " +
+                nums[i] +
+                ". Sprawdź regulamin i kalendarz.",
+            ),
+          );
+        }
+    }
+    for (const list of groupBy(events, (e) => JSON.stringify([e.league, e.competition])).values()) {
+      const years = groupBy(list, (e) => +e.season);
+      for (const [year, arr] of years) {
+        const prev = years.get(year - 1)?.length;
+        if (prev >= 10 && arr.length < prev / 2)
+          warnings.push(
+            issue(
+              "season_drop",
+              "REVIEW",
+              arr[0],
+              "Spadek liczby wydarzeń z " +
+                prev +
+                " do " +
+                arr.length +
+                ". Możliwy niepełny sezon lub zmiana formatu.",
+            ),
+          );
+        if (years.has(year - 2) && !prev)
+          warnings.push(
+            issue(
+              "season_gap",
+              "REVIEW",
+              arr[0],
+              "Pomiędzy sezonami brak wpisów w roku " + (year - 1) + ". Potrzebne źródło zewnętrzne.",
+            ),
+          );
+      }
+    }
+    return warnings;
+  }
+  function reviewKey(item) {
+    return CORE.stableHash(
+      JSON.stringify([
+        item.category,
+        item.season,
+        item.eventKey,
+        item.eventKeys,
+        item.playerKey || item.player,
+        item.playerKeyB,
+        item.date,
+        item.league,
+        item.competition,
+        item.track,
+        item.capacity,
+        item.round,
+        item.value,
+        item.reason,
+      ]),
+    );
+  }
+  function compareInputs(oldInput, newInput) {
+    const changes = [];
+    const log = (kind, key, before = "", after = "", player = "") =>
+      changes.push({
+        kind,
+        key,
+        player,
+        before,
+        after,
+        loss: before !== "" && after === "" ? "możliwa utrata" : "",
+      });
+    const oldKeys = groupBy(oldInput.players, (p) => p.key),
+      newKeys = groupBy(newInput.players, (p) => p.key);
+    for (const key of new Set([...oldKeys.keys(), ...newKeys.keys()])) {
+      const a = oldKeys.get(key) || [],
+        b = newKeys.get(key) || [];
+      if (a.length > 1 || b.length > 1 || !key) {
+        log("Niejednoznaczny profil", key, a.length, b.length);
+        continue;
+      }
+      if (!a.length) log("Nowy zawodnik", key, "", b[0].name);
+      else if (!b.length) log("Usunięty zawodnik", key, a[0].name);
+      else
+        for (const field of ["name", "birthDate", "nationality"])
+          if (a[0][field] !== b[0][field]) log("Profil · " + field, key, a[0][field], b[0][field]);
+    }
+    const identity = (e) =>
+      JSON.stringify([
+        e.season,
+        e.track,
+        e.league,
+        e.competition,
+        e.round,
+        e.capacity,
+        e.home,
+        e.away,
+        e.type,
+      ]);
+    const oldEvents = groupBy(oldInput.events, identity),
+      newEvents = groupBy(newInput.events, identity);
+    for (const key of new Set([...oldEvents.keys(), ...newEvents.keys()])) {
+      const a = oldEvents.get(key) || [],
+        b = newEvents.get(key) || [];
+      if (a.length > 1 || b.length > 1) {
+        const snapshot = (list) =>
+          JSON.stringify(
+            list.map((e) => [
+              e.eventDate,
+              e.score,
+              e.participants.map((r) => [r.playerKey, r.points, r.heats, r.startNumber]),
+            ]),
+          );
+        if (snapshot(a) !== snapshot(b))
+          log("Niejednoznaczne wydarzenia · weryfikacja", key, a.length, b.length);
+        continue;
+      }
+      const x = a[0],
+        y = b[0];
+      if (!x) log("Nowe wydarzenie", key, "", y.eventKey);
+      else if (!y) log("Usunięte wydarzenie", key, x.eventKey);
+      else {
+        if (x.eventDate !== y.eventDate) log("Data", key, x.eventDate, y.eventDate);
+        if (x.score !== y.score) log("Wynik drużynowy", key, x.score, y.score);
+        if (JSON.stringify(x.teams) !== JSON.stringify(y.teams))
+          log("Zespoły i wyniki", key, JSON.stringify(x.teams), JSON.stringify(y.teams));
+      }
+      const rows = (e) =>
+        groupBy(
+          (e?.participants || []).map((p, i) => ({ ...p, side: e.classification?.sides?.[i] || "" })),
+          participantKey,
+        );
+      const left = rows(x),
+        right = rows(y);
+      for (const pid of new Set([...left.keys(), ...right.keys()])) {
+        const l = left.get(pid) || [],
+          r = right.get(pid) || [];
+        const value = (p) => (p ? JSON.stringify([p.points, p.heats, p.startNumber, p.side]) : "");
+        if (
+          !pid ||
+          l.length > 1 ||
+          r.length > 1 ||
+          oldKeys.get(pid)?.length > 1 ||
+          newKeys.get(pid)?.length > 1
+        ) {
+          const before = JSON.stringify(l.map(value)),
+            after = JSON.stringify(r.map(value));
+          if (before !== after) log("Niejednoznaczne rekordy", key, before, after, pid);
+          continue;
+        }
+        if (!l.length || !r.length)
+          log(l.length ? "Usunięty rekord" : "Dodany rekord", key, value(l[0]), value(r[0]), pid);
+        else
+          for (const [field, title] of [
+            ["points", "Punkty"],
+            ["heats", "Biegi"],
+            ["startNumber", "Numer startowy"],
+            ["side", "Przypisanie"],
+          ]) {
+            if (l[0][field] !== r[0][field]) log(title, key, l[0][field], r[0][field], pid);
+          }
+      }
+    }
+    return changes;
+  }
+
   function auditDataQuality(input = {}, options = {}) {
     const started = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
     const events = input.events || [];
@@ -705,6 +954,7 @@
     const teamAliases = aliasIssues(input.teamEntries || [], "team");
     const score = findScoreIssues(events);
     const sections = {
+      additional: extraChecks(input),
       splitCandidates: findSplitCandidates(events),
       smallEvents: findSmallEvents(events),
       participantOutliers: findParticipantOutliers(events),
@@ -719,6 +969,22 @@
       aliasSafety: aliasSafetyIssues(events, [...trackAliases, ...teamAliases]),
     };
     const issues = sortIssues(Object.values(sections).flat());
+    const occurrences=new Map();
+    for(const item of issues){
+      const base=reviewKey(item);
+      const n=(occurrences.get(base)||0)+1;
+      occurrences.set(base,n);
+      item.reviewId=base+"-"+n;
+      item.severity=item.category==="scoring_format"?"informacja":item.confidence==="HIGH"?"wysoka":"zwykła";
+      item.suggestion=({
+        scoring_format:"Sprawdź, czy dodatkowy zapis oznacza finał, baraż lub bonus. Nie zmieniaj automatycznie.",
+        missing_date:"Porównaj z datą w kolumnie Q i oficjalnym kalendarzem.",
+        points_heats:"Porównaj wynik, bonusy i biegi z protokołem i regulaminem.",
+        player_duplicate:"Porównaj identyfikatory, daty urodzenia i narodowości.",
+        repeated_result:"Sprawdź numery startowe oraz oryginalne wiersze.",
+        round_gap:"Porównaj numerację z opublikowanym terminarzem."
+      })[item.category]||"Sprawdź źródłowy zapis, kategorię i tożsamość przed korektą.";
+    }
     const ended = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
     const diagnostics = {
       unknownTeamClassifications: score.unknown,
@@ -735,7 +1001,7 @@
       if (text(event.eventDate || event.date)) diagnostics.seasonStats[season].datedEvents += 1;
     }
     return {
-      version: 1,
+      version: 2,
       hash: text(options.hash || input.hash),
       generatedAt: new Date().toISOString(),
       durationMs: ended - started,
@@ -760,11 +1026,12 @@
 
   const CSV_FIELDS = [
     "category", "confidence", "season", "date", "eventKey", "track", "competition",
-    "round", "capacity", "player", "value", "rowStart", "rowEnd", "reason",
+    "round", "capacity", "player", "value", "rowStart", "rowEnd", "reason", "reviewId", "severity", "suggestion", "status", "history", "playerKey", "league", "eventKeys",
   ];
 
   function csvCell(value) {
-    const raw = Array.isArray(value) ? value.join(" | ") : String(value ?? "");
+    let raw = Array.isArray(value) ? value.join(" | ") : String(value ?? "");
+    if (/^\s*[=+@-]/.test(raw)) raw = "'" + raw;
     return /[",\r\n;]/.test(raw) ? `"${raw.replace(/"/g, '""')}"` : raw;
   }
 
@@ -784,7 +1051,7 @@
   }
 
   return {
-    CSV_FIELDS,
+    extraChecks, reviewKey, compareInputs, CSV_FIELDS,
     aliasIssues,
     auditCacheKey,
     auditDataQuality,

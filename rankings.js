@@ -217,6 +217,7 @@ function openRanks(venue = "") {
       show();
       return;
     }
+    const venue = settings().track;
     leaveHub(() => {
       openCompare(pick);
       cmpPidA = pick;
@@ -226,12 +227,14 @@ function openRanks(venue = "") {
       cmpFillFilters();
       clearCompareFilters();
       $("compareFiltersPanel").classList.remove("hidden");
-      if (
-        settings().track &&
-        [...$("cmpTrack").options].some((o) => o.value === settings().track)
-      ) {
-        $("cmpTrack").value = settings().track;
-        renderComparison();
+      if (venue) {
+        const option = [...$("cmpTrack").options].find(
+          (o) => CORE.canonicalTrackKey(o.value) === CORE.canonicalTrackKey(venue),
+        );
+        if (option) {
+          $("cmpTrack").value = option.value;
+          renderComparison();
+        } else toast("Brak toru w porównaniu. Wyświetlono całą karierę.");
       }
       pushCurrentRoute();
     });
