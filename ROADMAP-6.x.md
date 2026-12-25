@@ -13,6 +13,7 @@ Odzyskano 13/13 zasobów 6.0.0 w b377c88 (PR #2). Zobacz końcowe uzupełnienie 
 | IV · 6.3.0 | Do przeglądu | Rankingi dynamiczne, remisy, minimalna próba, aktualność formy, osobne kraj rozgrywek i narodowość, wiarygodny wiek. Powrót z profilu zachowuje filtry i przewinięcie. |
 | V · 6.4.0 | Do przeglądu | Profile torów i drużyn, sezony, mecze, zawodnicy, statystyki. Zachować zawody wielodrużynowe i historyczne nazwy. Wyszukiwarka globalna i kompaktowa nawigacja. |
 | VI · 6.5.0 | Do przeglądu | Duplikaty, punktacja, tożsamość, daty, kategorie, aliasy, kompletność i porównanie WZDB. Lokalne statusy z historią, pewność i uzasadnienie, eksport propozycji korekt. Bez zapisu do PL2 i produkcji. |
+| 6.5.1 | Do odbioru | Trzy widoki wyników, wspólne filtry analizy, priorytet linków i próby aktualizacji z 5.2.2 i 6.5.0. |
 
 ## Jak kontynuować
 
@@ -35,6 +36,7 @@ Każda gałąź zawiera poprzednią. Otwieraj od najstarszej, sprawdź różnice
 | 6.3.0 | [a5b0b18](https://github.com/cys22-web/wyniki-zuzlowe-app/commit/a5b0b18b3ad4f8e3aee10172a1d4d7904d8f2a09) · [#6](https://github.com/cys22-web/wyniki-zuzlowe-app/pull/6) | [Preview](https://wyniki-zuzlowe-git-develop-630-cysarzdawid-3470s-projects.vercel.app) | fb7220f |
 | 6.4.0 | [3028344](https://github.com/cys22-web/wyniki-zuzlowe-app/commit/302834439c8f6531c287f658278a20b50ed9ad6c) · [#7](https://github.com/cys22-web/wyniki-zuzlowe-app/pull/7) | [Preview](https://wyniki-zuzlowe-git-develop-640-cysarzdawid-3470s-projects.vercel.app) | a5b0b18 |
 | 6.5.0 | [develop/6.5.0](https://github.com/cys22-web/wyniki-zuzlowe-app/tree/develop/6.5.0) | Link automatyczny w PR | 3028344 |
+| 6.5.1 | [develop/6.5.1](https://github.com/cys22-web/wyniki-zuzlowe-app/tree/develop/6.5.1) | Link automatyczny w PR | 01b9e2b |
 
 Aby wrócić do wcześniejszego kodu bez nadpisywania katalogu, użyj `git worktree add --detach ../wz-poprz SHA` z ostatnią kolumną. Nie kasuj IndexedDB ani localStorage. Preview to test osobnego adresu. W celu sprawdzenia migracji uruchom kolejno oba katalogi lokalnie pod jednym adresem.
 

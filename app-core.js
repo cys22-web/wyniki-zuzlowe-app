@@ -1236,6 +1236,7 @@
     return normalize(Array.isArray(player) ? player[3] || player[0] : player?.key || player);
   }
 
+  const profileParams = ["fromSeason","toSeason","fromDate","toDate","raceType","capacity","within","formMetric","formLimit","profileSort"];
   function normalizeRoute(route) {
     if (route?.view === "player" && playerDeepLinkKey(route.playerKey)) {
       const playerRoute = {
@@ -1258,6 +1259,9 @@
       if (["HOME", "AWAY"].includes(route.homeAway)) playerRoute.homeAway = route.homeAway;
       if (Number(route.lastN)) playerRoute.lastN = Number(route.lastN);
       if (route.pointsMode === "pointsBonus") playerRoute.pointsMode = "pointsBonus";
+      for (const key of profileParams) {
+        if (typeof route[key] === "string" && route[key]) playerRoute[key] = route[key];
+      }
       return playerRoute;
     }
     if (route?.view === "event" && route.eventKey) {
@@ -1304,13 +1308,14 @@
       view: "player",
       playerKey,
       profileView: url.searchParams.get("view"),
+      ...Object.fromEntries(profileParams.map(key => [key,url.searchParams.get(key)])),
       threshold: url.searchParams.get("line") || undefined,
       season: url.searchParams.get("season"),
       league: url.searchParams.get("league"),
       leagueFamily: url.searchParams.get("leagueFamily"),
       competition: url.searchParams.get("competition"),
       track: url.searchParams.get("track"),
-      tracks: (url.searchParams.get("tracks") || "").split(",").filter(Boolean),
+      tracks: url.searchParams.has("trackItem") ? url.searchParams.getAll("trackItem") : (url.searchParams.get("tracks") || "").split(",").filter(Boolean),
       trackMode: url.searchParams.get("trackMode"),
       homeAway: url.searchParams.get("place"),
       lastN: url.searchParams.get("last"),
@@ -1323,9 +1328,10 @@
   function urlForRoute(input, route) {
     const url = new URL(input, "https://app.invalid/");
     url.searchParams.delete("player");
+    url.searchParams.delete("trackItem");
     url.searchParams.delete("event");
     url.searchParams.delete("events");
-    for (const name of ["view", "line", "season", "league", "leagueFamily", "competition", "track", "tracks", "trackMode", "place", "last", "points"]) {
+    for (const name of [...profileParams, "view", "line", "season", "league", "leagueFamily", "competition", "track", "tracks", "trackMode", "place", "last", "points"]) {
       url.searchParams.delete(name);
     }
     for (const name of ["eventSeason", "eventType", "eventLeague", "eventTrack", "eventCompetition", "eventSearch", "eventTeam", "eventTime", "eventSort"]) {
@@ -1335,14 +1341,17 @@
     if (normalized.view === "player") {
       url.searchParams.set("player", normalized.playerKey);
       if (normalized.profileView) url.searchParams.set("view", normalized.profileView);
-      if (normalized.profileView === "threshold" && normalized.threshold !== undefined) url.searchParams.set("line", normalized.threshold);
+      for (const key of profileParams) if (normalized[key]) url.searchParams.set(key, normalized[key]);
+      if (normalized.threshold !== undefined) url.searchParams.set("line", normalized.threshold);
       if (normalized.season) url.searchParams.set("season", normalized.season);
       if (normalized.league) url.searchParams.set("league", normalized.league);
       if (normalized.leagueFamily) url.searchParams.set("leagueFamily", normalized.leagueFamily);
       if (normalized.competition) url.searchParams.set("competition", normalized.competition);
       if (normalized.track) url.searchParams.set("track", normalized.track);
       if (normalized.tracks?.length) {
-        url.searchParams.set("tracks", normalized.tracks.join(","));
+        if (normalized.tracks.some(t=>t.includes(","))) {
+          for (const track of normalized.tracks) url.searchParams.append("trackItem",track);
+        } else url.searchParams.set("tracks", normalized.tracks.join(","));
         url.searchParams.set("trackMode", normalized.trackMode || "include");
       }
       if (normalized.homeAway) url.searchParams.set("place", normalized.homeAway);

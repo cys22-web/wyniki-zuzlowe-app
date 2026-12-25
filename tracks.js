@@ -86,6 +86,10 @@ function trackList(records) {
   )}</form><p class="sub">W zakresie filtrów profilu. * Kraj rozgrywek według źródła. Mała próba poniżej 5 występów.</p><div class="trackData"></div>`;
   const form = root.querySelector("form"),
     box = root.querySelector(".trackData");
+  for (const field of form.elements) {
+    const value = trackPreferences[field.name];
+    if (value) setProfileChoice(field, value);
+  }
   let selected = null;
   function render() {
     const f = Object.fromEntries(new FormData(form));
@@ -122,6 +126,10 @@ function trackList(records) {
       esc(fmtDate(s.last) || "—"),
     ];
     const target = entries.find((x) => x.track === selected);
+    if (!entries.length) {
+      box.innerHTML = '<p class="empty">Brak wyników dla wybranych filtrów.</p>';
+      return;
+    }
     if (!target) {
       box.innerHTML = statsTable(
         cols.map((c) => c[1]),
@@ -175,6 +183,11 @@ function trackList(records) {
       root.querySelector("summary").focus();
     };
     const input = box.querySelector("input");
+    input.value = trackPreferences.line || "8.5";
+    input.onchange = () => {
+      trackPreferences.line = input.value;
+      persistHistoryContext();
+    };
     input.oninput = () => {
       const t = CORE.analyzeThreshold(list, input.value);
       box.querySelector("p[aria-live]").textContent =
@@ -186,6 +199,8 @@ function trackList(records) {
   }
   form.onsubmit = (e) => e.preventDefault();
   form.onchange = () => {
+    Object.assign(trackPreferences, Object.fromEntries(new FormData(form)));
+    persistHistoryContext();
     selected = null;
     render();
   };

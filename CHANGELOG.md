@@ -75,3 +75,10 @@ Zaliczone testy Node.js (164), walidacja WZDB oraz scenariusz Chromium. Pomiar p
     profile 134.9000000001397
     filter 67.70000000018626
     compare 339.0999999998603
+
+## 6.5.1 · Wyniki i zapamiętywanie filtrów
+
+- Trzy widoki wyników zawodnika. Nowy domyślny widok szczegółowy zwarty pokazuje biegi, miejsce w finale, numer startowy, etap, klasy, drużyny i średnią bez powtarzania nagłówka. Pełne wyniki zawodów otwiera strzałka. Aplikacja respektuje wcześniejszy wybór użytkownika.
+- W menu Więcej można wyłączyć przenoszenie ustawień między zawodnikami. Zapis obejmuje zakładkę, próg i bonusy, wykres formy, sortowanie, tory i pozostałe kryteria. Dodano przedziały dat i sezonów, rodzaj oraz klasę. Wartości bez dopasowania pozostają widoczne. Link z własnym zakresem ma pierwszeństwo.
+- Kolejne partie wyników są dopisywane bez odtwarzania poprzednich. Ładowanie zasobów offline obejmuje nowy moduł profilu. Brak zmian formatu WZDB, identyfikatorów i wzorów statystycznych.
+- 177 testów Node.js, w tym 13 nowych. Scenariusze Chromium obejmują zmianę zawodnika, instalację aktualizacji z 5.2.2 i 6.5.0, ponowne uruchomienie offline, awarię pobierania bazy i odtworzenie ustawień. Procedura odbioru i wycofania w README.
