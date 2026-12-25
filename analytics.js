@@ -1,0 +1,136 @@
+(function (root, core) {
+  "use strict";
+  const pct = (n, d) => (d ? (100 * n) / d : null);
+  function groups(rows, key) {
+    const map = new Map();
+    for (const row of rows) {
+      const k = key(row);
+      if (k == null || k === "") continue;
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(row);
+    }
+    return map;
+  }
+  function quantile(sorted, q) {
+    if (!sorted.length) return null;
+    const x = q * (sorted.length - 1),
+      i = Math.floor(x);
+    return sorted[i] + (x - i) * (sorted[Math.ceil(x)] - sorted[i]);
+  }
+  // Keep the legacy averages. Interpret individual outcomes more conservatively.
+  function rides(raw) {
+    const outcomes = [],
+      unknown = [];
+    let sum = 0,
+      stars = 0,
+      unusual = false;
+    for (const rawToken of String(raw ?? "").split(",")) {
+      const token = rawToken
+        .trim()
+        .toLowerCase()
+        .replace(/^[([]+|[)\]]+$/g, "")
+        .trim();
+      if (!token || /^(?:-|–|—|ns|n|r|m|z\/z|t|tt|w\/2m(?:in)?)$/.test(token))
+        continue;
+      if (/^\d+(?:\.\d+)?\*?$/.test(token)) {
+        const value = parseFloat(token);
+        if (value > 3 || !Number.isInteger(value)) unusual = true;
+        outcomes.push(String(value));
+        sum += value;
+        if (token.endsWith("*")) stars++;
+      } else if (/^[duwf](?:[!/]\w*)?$/.test(token)) outcomes.push(token[0]);
+      else unknown.push(rawToken);
+    }
+    return { outcomes, unknown, sum, stars, unusual };
+  }
+  function summary(rows) {
+    const metric = core.playerMetric(rows);
+    const values = [],
+      counts = new Map(),
+      unresolved = new Map();
+    let complete = 0,
+      checked = 0,
+      winSample = 0,
+      wins = 0,
+      parsed = 0,
+      bonusN = 0,
+      plain = 0,
+      rideN = 0,
+      knownRides = 0;
+    const add = (map, key) => map.set(key, (map.get(key) || 0) + 1);
+    for (const r of rows) {
+      const ps = core.parsePointsBreakdown(r.points),
+        hs = rides(r.heats);
+      if (ps.pointsReliable) values.push(ps.points);
+      if (ps.reliable) bonusN++;
+      const n = hs.outcomes.length;
+      for (const k of hs.outcomes) add(counts, k);
+      parsed += n;
+      for (const k of hs.unknown) add(unresolved, k);
+      if (!n || hs.unknown.length) continue;
+      knownRides += n;
+      if (!ps.reliable || hs.sum !== ps.points || hs.stars !== ps.bonus)
+        continue;
+      plain += ps.points;
+      rideN += n;
+      if (hs.unusual || r.nonstandard) continue;
+      checked++;
+      winSample += n;
+      const won = hs.outcomes.filter((k) => k === "3").length;
+      wins += won;
+      if (won === n) complete++;
+    }
+    values.sort((a, b) => a - b);
+    return {
+      ...metric,
+      total: values.length ? metric.total : null,
+      bonus: bonusN ? metric.bonus : null,
+      min: values[0] ?? null,
+      max: values.at(-1) ?? null,
+      q1: quantile(values, 0.25),
+      median: quantile(values, 0.5),
+      q3: quantile(values, 0.75),
+      sd: core.standardDeviation(values),
+      plainAvg: rideN ? plain / rideN : null,
+      rideN,
+      knownRides,
+      checked,
+      complete,
+      completePct: pct(complete, checked),
+      winSample,
+      wins: winSample ? wins : null,
+      winPct: pct(wins, winSample),
+      bonusN,
+      counts,
+      parsed,
+      unresolved,
+      distribution: groups(values, (x) => x),
+    };
+  }
+  function form(rows, n) {
+    const recent = core.sortPlayerResults(rows, "new"),
+      length = Number(n) || recent.length;
+    const now = recent.slice(0, length),
+      before = recent.slice(length, length * 2);
+    const current = summary(now),
+      prior = before.length === length && length ? summary(before) : null;
+    const change = (key) =>
+      prior && current[key] != null && prior[key] != null
+        ? current[key] - prior[key]
+        : null;
+    return {
+      now,
+      current,
+      prior,
+      delta: change("avg"),
+      heatDelta: change("heatAvg"),
+      medianDelta: change("median"),
+    };
+  }
+  const api = { pct, groups, quantile, rides, summary, form };
+  if (typeof module === "object") module.exports = api;
+  root.WZStats = api;
+})(
+  globalThis,
+  typeof module === "object" ? require("./app-core.js") : WZAppCore,
+);

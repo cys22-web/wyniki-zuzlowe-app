@@ -15,3 +15,15 @@ Odzyskanie demonstracji, sprawdzenie plików, motywy, cztery zakładki, porówna
 
 ## 6.0.1 · stabilizacja
 Zachowano ID, reguły scalania, adresy i obliczenia. Włączono walidator z PR #1 po przeglądzie. Ujednolicono pisownię filtrów bez utraty znaków narodowych. Na kartach pojawiła się klasa. Statystyki kariery wyprzedzają wspólne starty, na torze pierwsze są obie historie. Rozróżniono bonusy. Poprawiono wygląd, przejście z progów do zawodów i ponowne pobieranie bez utraty starej bazy. Pobieranie wymaga Web Crypto na HTTPS lub localhost.
+
+## 6.1.0 · Forma i regularność zawodnika
+
+Wspólne statystyki, rozkłady, kwartyle, okresy 3/5/10/15/20 i cały zakres, tabela sezonów, progi oraz dom i wyjazd. Definicje i ograniczenia prób w METODYKA.md. Nie utożsamiamy każdego wyniku 3 z wygraną w nietypowych systemach.
+
+Zaliczone testy Node.js (153), walidacja WZDB oraz scenariusz Chromium. Pomiar pojedynczej próby w ms (zmienne obciążenie)
+
+    ready ms 2469.3000000000466 23199
+    search 112.79999999993015
+    profile 155.59999999997672
+    filter 34.40000000002328
+    compare 168.70000000006985
