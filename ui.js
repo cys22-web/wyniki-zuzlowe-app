@@ -29,7 +29,7 @@ function resultDetails(year, row, index, html) {
     : "";
   return `<details class="resultLine" ${$("resultMode").value === "full" ? "open" : ""}>
     <summary><span><b>${esc(label)}</b><small>${esc(val(row[10]) || val(row[8]))}</small></span>
-    <span><b>${esc(val(row[1]) || "—")} pkt</b><small>${rides || "—"} bieg. · śr. ${average === null ? "—" : fmtNum(average, 3)}</small></span></summary>
+    <span><b>${esc(val(row[1]) || "—")} pkt</b><small>${rides || "—"} bieg. · śr. z bonusami ${average === null ? "—" : fmtNum(average, 3)}</small></span></summary>
     ${html.replace("</article>", action + "</article>")}</details>`;
 }
 
@@ -90,9 +90,12 @@ function comparisonRow(metric, left, right) {
 
 function orderComparison(track) {
   const lists = $("cmpResultsA").parentElement;
-  const common = [$("cmpCommonTitle"), $("commonSummary"), $("commonEvents")];
-  if (track) lists.after(...common);
-  else $("cmpResultsTitle").before(...common);
+  const stats = $("cmpOverall").parentElement;
+  const shared = $("cmpShared");
+  if (track) lists.after(stats, shared);
+  else {
+    $("cmpResultsTitle").before(stats, shared);
+  }
 }
 
 function highlightHit(display, query) {

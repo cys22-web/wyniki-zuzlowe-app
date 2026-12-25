@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     )
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.route("https://raw.githubusercontent.com/**", local_data)
-    page.goto("http://localhost:3567/")
+    page.goto(sys.argv[2] if len(sys.argv)>2 else "http://localhost:3567/")
     page.wait_for_function("DB && eventIndex.length && !updatePromise")
     js = page.evaluate
 

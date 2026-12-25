@@ -44,6 +44,7 @@ test("only track selection moves both complete rider lists above common events",
   ui.$ = (id) => ({
     id,
     parentElement: {
+      id: "stats",
       after(...nodes) {
         actions.push(["after", ...nodes.map((n) => n.id)]);
       },
@@ -55,8 +56,8 @@ test("only track selection moves both complete rider lists above common events",
   ui.orderComparison("Leicester");
   ui.orderComparison("");
   assert.deepEqual(actions, [
-    ["after", "cmpCommonTitle", "commonSummary", "commonEvents"],
-    ["before", "cmpCommonTitle", "commonSummary", "commonEvents"],
+    ["after", "stats", "cmpShared"],
+    ["before", "stats", "cmpShared"],
   ]);
 });
 
@@ -83,4 +84,19 @@ test("new scripts are cached and theme runs before first stylesheet", () => {
   const manifest = JSON.parse(read("manifest.webmanifest"));
   assert.equal(manifest.scope, "./");
   assert.equal(manifest.start_url, "./");
+});
+
+test("filter labels fold only case and spaces, preserving event identity", () => {
+  const values = ["I liga","I  Liga","II liga","I liga U21","Łódź","Lodz"];
+  assert.equal(core.filterLabels(values).length,5);
+  const rows = values.map(competition=>({competition,season:"2026"}));
+  assert.equal(core.filterRecords(rows,{competition:"I LIGA"}).length,2);
+  assert.equal(core.filterEvents(rows,{competition:"I LIGA"}).length,2);
+  assert.equal(rows[1].competition,"I  Liga");
+});
+test("14+1 in five rides gives distinct labelled metrics",()=>{
+  const rows=[{season:"2026",points:"14+1",heats:"3,3,3,3,2*"}];
+  assert.equal(core.playerMetric(rows).heatAvg,3);
+  assert.equal(core.formSeries(rows,1,"heat")[0].value,2.8);
+  assert.match(read("index.html"),/data-form-metric="heat">Średnia biegowa bez bonusów/);
 });

@@ -82,7 +82,8 @@
     }
     const bytes = new Uint8Array(await response.arrayBuffer());
     const actualHash = await sha256Hex(bytes, cryptoImpl);
-    if (actualHash && actualHash.toLowerCase() !== version.wzdb_sha256.toLowerCase()) {
+    if (!actualHash) throw new Error("Weryfikacja SHA-256 wymaga HTTPS lub localhost. Zachowano lokalną bazę.");
+    if (actualHash.toLowerCase() !== version.wzdb_sha256.toLowerCase()) {
       throw new Error("Pobrana baza ma nieprawidłową sumę SHA-256.");
     }
     return bytes;
