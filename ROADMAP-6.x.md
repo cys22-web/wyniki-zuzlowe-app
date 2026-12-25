@@ -11,7 +11,7 @@ Odzyskano 13/13 zasobów 6.0.0 w b377c88 (PR #2). Zobacz końcowe uzupełnienie 
 | II · 6.1.0 | Do przeglądu | Wspólny silnik statystyk. Rozkład biegów i wyników, kwartyle, odchylenie populacyjne, regularność według liczby biegów, ostatnie 3/5/10/15/20 i zakres filtrów, porównanie okresów i sezonów, progi. Dom i wyjazd tylko przy wiarygodnym przypisaniu. |
 | III · 6.2.0 | Do przeglądu | Sortowalne tory, kraje, okresy, rozgrywki, minimalna próba, pełna historia, forma i porównanie obu zawodników na torze. Oddzielić różne obiekty i minitory. |
 | IV · 6.3.0 | Do przeglądu | Rankingi dynamiczne, remisy, minimalna próba, aktualność formy, osobne kraj rozgrywek i narodowość, wiarygodny wiek. Powrót z profilu zachowuje filtry i przewinięcie. |
-| V · 6.4.0 | Oczekuje na IV | Profile torów i drużyn, sezony, mecze, zawodnicy, statystyki. Zachować zawody wielodrużynowe i historyczne nazwy. Wyszukiwarka globalna i kompaktowa nawigacja. |
+| V · 6.4.0 | Do przeglądu | Profile torów i drużyn, sezony, mecze, zawodnicy, statystyki. Zachować zawody wielodrużynowe i historyczne nazwy. Wyszukiwarka globalna i kompaktowa nawigacja. |
 | VI · 6.5.0 | Oczekuje na V | Duplikaty, punktacja, tożsamość, daty, kategorie, aliasy, kompletność i porównanie WZDB. Lokalne statusy z historią, pewność i uzasadnienie, eksport propozycji korekt. Bez zapisu do PL2 i produkcji. |
 
 ## Jak kontynuować

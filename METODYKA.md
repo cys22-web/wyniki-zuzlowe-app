@@ -13,3 +13,8 @@ Nazwa toru pozostaje źródłowa. W zestawieniu odróżniamy miniżużel, longtr
 
 ## Rankingi
 Klasyfikacja następuje po filtrach dat, zawodów i osób. Progi dotyczą całej wybranej próby, forma wymaga N ostatnich wyników z punktami. Zmiana sezonów działa jako przedział domknięty. Dla wieku do 21 włącznie i od 22 lat sprawdzamy pełne daty, bez szacowania. Oznaczamy datę starszą niż 365 dni lub brak daty mogący zmienić kolejność. Odchylenie porządkujemy rosnąco dla minimum dwóch liczbowych startów. Miejsca ex aequo według wyświetlanej precyzji (1, 1, 3), pozostałe działania na wartościach przed zaokrągleniem. Zestawienia są lokalne i wygasają po zmianie bazy.
+
+## Zespoły i obiekty
+Profile korzystają z nazw źródłowych. Wyszukiwarka zachowuje dotychczasowe aliasy, ale zestawienie nie utożsamia różnych nazw sponsorskich, rezerw ani juniorów. Zmiana nazwy może więc rozdzielać historię. Propozycje aliasów pozostają w panelu jakości.
+
+Każde logiczne wydarzenie liczymy raz. Do bilansu wchodzą tylko dwie różne strony i pełny wynik liczbowy. Wynik prezentujemy z perspektywy wybranego zespołu. Zawody wielodrużynowe pozostają w historii bez tworzenia fikcyjnych par. Przypisanie startu wymaga kompletnej punktacji zawodników oraz rozpoznanego podziału w dotychczasowym klasyfikatorze meczu. Nie wnioskujemy o członkostwie poza danym występem. Brak wskazania wśród zawodników nie przesądza o braku udziału.

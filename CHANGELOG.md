@@ -51,3 +51,15 @@ Zaliczone testy Node.js (156), walidacja WZDB oraz scenariusz Chromium. Pomiar p
     profile 145.39999999990687
     filter 52.300000000046566
     compare 416.39999999990687
+
+## 6.4.0 · Profile torów i drużyn
+
+Tory i drużyny w wyszukiwarce, historia, filtry, zawodnicy, sezony, bilanse i rankingi. Zachowano klasy i oryginalne nazwy. Bilans dotyczy wyłącznie czytelnych wyników dwudrużynowych. Brak automatycznego łączenia dawnych nazw bez dowodów.
+
+Zaliczone testy Node.js (157), walidacja WZDB oraz scenariusz Chromium. Pomiar pojedynczej próby w ms (zmienne obciążenie)
+
+    ready ms 8504 23199
+    search 135.20000000018626
+    profile 192.5999999998603
+    filter 84.9000000001397
+    compare 451.10000000009313

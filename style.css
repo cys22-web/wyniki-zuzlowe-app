@@ -5420,3 +5420,9 @@ body:has(#explore[open]){overflow:hidden}
  #rankTable tr>:nth-child(2){min-width:110px}
  #rankTable .textAction{font-size:14px}
 }
+.hubTabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.hubTabs button[aria-pressed=true]{color:white;background:var(--action)}
+#entity h2{margin-block:14px;overflow-wrap:anywhere}
+#entity .eventCard{margin:8px 0}
+#catalogList .metricsTable td:last-child{white-space:normal;min-width:170px}
+#catalogBack{margin-top:12px}
