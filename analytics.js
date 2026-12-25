@@ -151,7 +151,38 @@
         : String(a).localeCompare(String(b), "pl", { numeric: true }))
     );
   }
+  function age(birth, date) {
+    const valid = (s) =>
+      /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+      Number.isFinite(Date.parse(s)) &&
+      new Date(s).toISOString().slice(0, 10) === s;
+    if (!valid(birth) || !valid(date) || birth > date) return null;
+    const n =
+      +date.slice(0, 4) -
+      +birth.slice(0, 4) -
+      Number(date.slice(5) < birth.slice(5));
+    return n > 100 ? null : n;
+  }
+  function ranking(rows, key) {
+    const digits = key.endsWith("Avg") ? 3 : key === "winPct" ? 1 : 2;
+    const ordered = rows
+      .filter((r) => Number.isFinite(r[key]))
+      .map((r) => ({ ...r, value: +r[key].toFixed(digits) }));
+    ordered.sort(
+      (a, b) =>
+        compare(a.value, b.value, key === "sd" ? "asc" : "desc") ||
+        a.pid - b.pid,
+    );
+    for (let i = 0; i < ordered.length; i++)
+      ordered[i].place =
+        i && ordered[i].value === ordered[i - 1].value
+          ? ordered[i - 1].place
+          : i + 1;
+    return ordered;
+  }
   const api = {
+    age,
+    ranking,
     country,
     trackKey,
     compare,

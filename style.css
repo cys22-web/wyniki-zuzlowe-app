@@ -5392,3 +5392,31 @@ body :focus-visible{outline:3px solid var(--primary);outline-offset:3px}
  .textAction{max-width:118px}
  #playerTracks .trackData> .metricsTable tr>:nth-child(n+4):not(:nth-child(8)),#playerTracks .trackData> .metricsTable tr>:nth-child(2){display:none}
 }
+[hidden]{display:none!important}
+#analysisNav,.hubHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#analysisNav{margin:10px 0}
+#analysisNav button{flex:1;font-size:14px;color:var(--primary)}
+#explore{margin:auto;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:16px;width:min(1180px,96vw);max-width:96vw;height:92dvh;max-height:96dvh;padding:0 18px 22px;overscroll-behavior:contain}
+#explore::backdrop{background:#03112699}
+body:has(#explore[open]){overflow:hidden}
+.hubHead{justify-content:space-between;position:sticky;top:0;background:var(--surface);padding:14px 0;z-index:3;border-bottom:1px solid var(--line)}
+#explore h2{margin:0;font-size:21px}
+#rankStatus{font-size:14px;font-weight:700;margin:14px 0}
+#rankTable strong{color:var(--primary);font-size:17px}
+#rankTable small{display:block;color:var(--muted)}
+#rankTable tr>:nth-child(2){text-align:left}
+#rankMore{margin-block:12px}
+#returnExplore{margin:4px 0 12px}
+@media(max-width:600px){
+ #explore{width:100%;height:100dvh;max-width:100%;max-height:100dvh;border:0;border-radius:0;padding:0 10px 24px}
+ #rankTable :is(th,td){padding:8px 4px;font-size:13px}
+ #rankTable th:nth-child(3){white-space:normal;min-width:76px}
+}
+#explore .sub,.analysisFold .sub,#extendedStats .sub{white-space:normal;text-overflow:clip;overflow:visible;font-size:13px;line-height:1.45}
+#rankTable .textAction{min-width:100px;overflow-wrap:normal}
+@media(max-width:600px){
+ #rankTable table{table-layout:auto}
+ #rankTable tr>:nth-child(7){white-space:normal;min-width:115px}
+ #rankTable tr>:nth-child(2){min-width:110px}
+ #rankTable .textAction{font-size:14px}
+}
