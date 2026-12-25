@@ -6,7 +6,7 @@ function heatMarkup(raw) {
       const symbol = part.trim().toLowerCase();
       const tone = /^[0-3]\*?$/.test(symbol)
         ? "p" + symbol[0]
-        : /^(w|u|d|t)(\/\w+)?$/.test(symbol)
+        : /^(w|u|d|t|ns|f)(\/\w+)?$/.test(symbol)
           ? symbol[0]
           : "";
       return tone
@@ -16,21 +16,70 @@ function heatMarkup(raw) {
     .join(",");
 }
 
-function resultDetails(year, row, index, html) {
-  const track = val(row[9]);
-  const event = eventData(year, eventFromRow(year, index));
-  const when = event?.eventDate ? fmtDate(event.eventDate) : year;
-  const heats = val(row[2]);
-  const average = formChartValue({ points: val(row[1]), heats }, "heat");
-  const rides = CORE.parseHeats(heats).rides;
-  const label = [when, track].filter(Boolean).join(" · ");
-  const action = track
-    ? `<button class="trackHistoryAction" data-track-history="${esc(track)}">Historia na tym torze</button>`
-    : "";
-  return `<details class="resultLine" ${$("resultMode").value === "full" ? "open" : ""}>
-    <summary><span><b>${esc(label)}</b><small>${esc(val(row[10]) || val(row[8]))}</small></span>
-    <span><b>${esc(val(row[1]) || "—")} pkt</b><small>${rides || "—"} bieg. · śr. z bonusami ${average === null ? "—" : fmtNum(average, 3)}</small></span></summary>
-    ${html.replace("</article>", action + "</article>")}</details>`;
+const countryGenitive = {
+  Polska: "Polski", Argentyna: "Argentyny", Australia: "Australii", Dania: "Danii",
+  Niemcy: "Niemiec", Szwecja: "Szwecji", Czechy: "Czech", "Wielka Brytania": "Wielkiej Brytanii",
+  Chorwacja: "Chorwacji", Słowenia: "Słowenii", Włochy: "Włoch", Austria: "Austrii",
+  Ukraina: "Ukrainy", Rumunia: "Rumunii", Rosja: "Rosji", Finlandia: "Finlandii",
+  Norwegia: "Norwegii", Węgry: "Węgier", Francja: "Francji", Słowacja: "Słowacji",
+  Belgia: "Belgii", Łotwa: "Łotwy", Holandia: "Holandii", Bułgaria: "Bułgarii",
+  "Nowa Zelandia": "Nowej Zelandii", Estonia: "Estonii", Kanada: "Kanady"
+};
+
+// Jedno źródło opisów dla wszystkich trzech trybów. Zachowujemy pisownię WZDB.
+function resultDetails(year, row, index) {
+  const ei = eventFromRow(year, index);
+  const event = ei === null ? null : eventData(year, ei);
+  const [points, heats, place, stage, home, away, score, league, track,
+    competition, round, capacity, notes, number] = row.slice(1).map(val);
+  const mode = $("resultMode").value;
+  const compact = mode === "compact";
+  const used = new Set();
+  function distinct(...fields) {
+    return fields.filter(field => {
+      const key = CORE.filterLabel(field);
+      if (!key || used.has(key)) return false;
+      used.add(key);
+      return true;
+    });
+  }
+  const title = distinct(event?.eventDate ? fmtDate(event.eventDate) : year, track);
+  // W nazwach mistrzostw kraj bywa w dopełniaczu, np. „IM Argentyny”.
+  const country = Stats.country(league);
+  const name = " " + CORE.filterLabel(competition).replace(/[^\p{L}\p{N}]+/gu, " ") + " ";
+  const namedCountry = country && [country, countryGenitive[country]].some(
+    word => word && name.includes(" " + CORE.filterLabel(word) + " ")
+  );
+  const description = distinct(namedCountry ? "" : league, competition, round, capacity);
+  // Nazwa gospodarzy może być identyczna z nazwą toru.
+  const teams = [home, away].filter(Boolean);
+  for (const team of teams) used.add(CORE.filterLabel(team));
+  const start = number?.trim().replace(/^#+\s*/, "");
+  const breakdown = CORE.parsePointsBreakdown(points);
+  const parsed = CORE.parseHeats(heats);
+  const rides = parsed.rides;
+  const average = formChartValue({ points, heats }, "heat", breakdown, parsed);
+  const meanLabel = breakdown.pointsReliable && !breakdown.reliable ? "Śr. bez bonusów" : "Śr. z bonusami";
+  const final = [place && /^\d+$/.test(place) && stage ? place + "." : place, stage].filter(Boolean).join(" ");
+  const detail = distinct(notes);
+  const bib = start ? ` <span class="raceNumber" aria-label="Numer startowy ${esc(start)}">#${esc(start)}</span>` : "";
+  const summary = `<span class="raceTitle">${esc(title.join(" · "))}${bib}</span>
+    <span class="racePoints">${esc(points || "—")} <small>pkt</small></span>
+    ${description.length ? `<span class="raceSeries">${esc(description.join(" · "))}</span>` : ""}`;
+  const teamLine = teams.length ? `<span class="raceTeams">${esc(teams.join(" – "))}${score ? ` <b>${esc(score)}</b>` : ""}</span>` : "";
+  const results = `<span class="raceHeats">${heats ? heatMarkup(heats) : "—"}${final ? ` <span class="raceFinal">· ${esc(final)}</span>` : ""}</span>`;
+  const rate = `<span class="raceRate">${rides || "—"} bieg. · <span>${meanLabel} <b>${average === null ? "—" : fmtNum(average, 3)}</b></span></span>`;
+  const extra = [!teams.length && score, ...detail].filter(Boolean);
+  return `<article class="raceEntry">
+    <details class="resultLine" data-mode="${mode}" ${mode === "full" ? "open" : ""}>
+      <summary>${summary} ${compact ? "" : teamLine} <span class="raceFigures">${compact ? "" : results} ${rate}</span></summary>
+      <div class="raceMore">${compact ? teamLine + results : ""}
+        ${extra.length ? `<span class="raceNotes">${esc(extra.join(" · "))}</span>` : ""}
+        ${track ? `<button class="trackHistoryAction" data-track-history="${esc(track)}">Historia na tym torze</button>` : ""}
+      </div>
+    </details>
+    ${ei === null ? "" : `<button class="raceEvent" data-profile-event-y="${esc(year)}" data-profile-event-i="${ei}" title="Pełne wyniki zawodów" aria-label="Pełne wyniki zawodów · ${esc(title.join(" · "))}"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`}
+  </article>`;
 }
 
 function participantList(d, rows) {

@@ -45,7 +45,7 @@ test("small-sample warnings follow the requested 1-5 and 6-10 boundaries", () =>
 });
 
 test("profile lists use the shared chronological sorter after filtering", () => {
-  assert.match(html, /Wyniki: najnowsze pierwsze/);
+  assert.match(html, /Najnowsze pierwsze/);
   assert.match(html, /Najnowsze wyniki są u góry, a najstarsze na dole/);
   assert.match(app, /profileFilteredModel=CORE\.sortPlayerResults\(CORE\.filterRecords/);
   assert.match(app, /filtered=CORE\.sortPlayerResults\(scoped,sortMode\)\.map/);
@@ -120,7 +120,7 @@ test("v5.0 exposes dates, heats, start numbers and advanced track controls", () 
   assert.match(app, /eventDate:event\?\.eventDate/);
   assert.match(app, /Sprzeczne eventDate w fragmentach wydarzenia/);
   assert.match(app, /thresholdHeats/);
-  assert.match(app, /Numer startowy/);
+  assert.match(fs.readFileSync(path.join(root,"ui.js"),"utf8"), /aria-label="Numer startowy/);
   assert.match(app, /tracks:\[\.\.\.advancedTrackSelection\]/);
   assert.match(app, /CORE\.sortPlayerResults\(analysis\.results/);
   assert.match(app, /round:val\(r\[11\]\),capacity:val\(r\[12\]\)/);
@@ -217,5 +217,5 @@ test("legacy records and empty start numbers do not render an empty badge", () =
   assert.equal(vm.runInContext(`(${valueExpression})(undefined)`, context), "");
   assert.equal(vm.runInContext(`(${valueExpression})(0)`, context), "");
   assert.equal(vm.runInContext(`(${valueExpression})(1)`, context), "95");
-  assert.match(app, /startNumber\?` <span class="startNumber">/);
+  assert.match(fs.readFileSync(path.join(root,"ui.js"),"utf8"), /#\$\{esc\(start\)\}/);
 });

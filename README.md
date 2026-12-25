@@ -22,7 +22,17 @@ npm run audit:data-quality -- ../wyniki-zuzlowe-db/db/latest.wzdb
 
 Kontrola aplikacji działa bez pobierania bazy. Żadne z tych poleceń nie publikuje zmian.
 
-## Odbiór 6.5.0
+## Profil zawodnika w 6.5.1
+
+W zakładce **Wyniki** nad listą wybierz widok. **Szczegółowy zwarty** pokazuje biegi, miejsce w finale, numer startowy, wynik, średnią i etap bez rozwijania. Jest domyślny przy pierwszym uruchomieniu. Jeśli wcześniej wybrano tryb kompaktowy lub szczegółowy, pozostanie odpowiednio **Kompaktowy** albo **Pełny**. Dotknij wpisu, aby rozwinąć szczegóły i historię na torze. Strzałka w prawo otwiera pełne wyniki zawodów.
+
+W **Więcej** opcja **Zachowuj filtry przy zmianie zawodnika** jest domyślnie włączona. Wybierz na przykład sezon 2026 i Ekstraligę, otwórz **Progi**, ustaw 10,5 pkt i bonusy, po czym wyszukaj kolejnego zawodnika. Ustawienia obowiązują też po przejściu z ulubionych lub z listy uczestników zawodów. Wyłączenie opcji usuwa zapis wspólnego zakresu i przywraca dotychczasowe otwieranie profilu.
+
+- Pozycja **Kraj / liga** odpowiada wspólnemu polu źródłowemu WZDB. Rozgrywki, klasa i rodzaj zawodów są osobnymi kryteriami. W sekcji **Okres, rodzaj i klasa** obie granice okresu są włączne. Sezon i zakresy stosowane są łącznie. Wpisy bez daty można znaleźć, filtrując po sezonie bez ograniczania dat.
+- Wybrane tory można uwzględnić lub wykluczyć. Oznaczenie „brak dopasowania” oznacza, że kryterium pozostaje aktywne. Usuń je krzyżykiem albo wybierz **Wyczyść filtry**. Pozostaną zakładka, próg, ustawienia bonusów i wykresu, sortowanie, widok, motyw i ulubieni.
+- Zapis jest lokalny dla danego adresu i profilu przeglądarki. Ustawienia analizy korzystają z kluczy `wz2:profile:v1` i `wz2:keepProfile`, widok nadal z `wz-results`. Link z jawnymi filtrami zastępuje lokalny zakres. Przed wysłaniem linku sprawdź kryteria, w tym tekst wyszukiwania w wynikach. Nie wpisuj tam danych prywatnych.
+
+## Odbiór 6.5.1
 
 Zobacz [plan](ROADMAP-6.x.md), [audyt](AUDIT-6.x.md), [metodykę](METODYKA.md) i [historię](CHANGELOG.md). Do testu lokalnego uruchom w katalogu aplikacji `python -m http.server 3569 --bind 127.0.0.1` i otwórz http://127.0.0.1:3569/. Na Windows z launcherem można użyć `py -m http.server 3569 --bind 127.0.0.1`. Pierwszy start wymaga pobrania WZDB. PWA i kontrola SHA-256 wymagają HTTPS albo localhost. Zwykły HTTP po adresie LAN nie wystarczy do pełnego testu.
 
@@ -36,4 +46,16 @@ python scripts/check-local-audit.py ../db http://127.0.0.1:3569/
 python scripts/check-views.py ../db http://127.0.0.1:3569/ ../zrzuty
 ```
 
-Powrót do 6.4.0 w osobnym katalogu umożliwia `git worktree add --detach ../wz-640 3028344`. Pozostałe punkty odtworzenia podano w planie. Przy próbie aktualizacji zachowaj adres i port, otwórz nową wersję online i zaczekaj na wymianę service workera. Nie czyść danych witryny. Format WZDB i magazyn ulubionych nie wymagają migracji. Starszy panel nie pokazuje historii decyzji. Przed powrotem wyeksportuj CSV.
+Testy 6.5.1 wymagają tej samej kopii WZDB. Do pomiaru uruchom 6.5.0 z drugiego katalogu na porcie 3568. Próby aktualizacji same tworzą serwer na wolnym porcie. Używają osobnych profili testowych i lokalnych odpowiedzi zamiast zapisu do źródła.
+
+```sh
+git worktree add --detach ../wz-650 01b9e2b
+git worktree add --detach ../wz-522 76c5009
+python scripts/check-profile.py ../db http://127.0.0.1:3569/ ../zrzuty
+python scripts/check-upgrade.py ../wz-650 . ../db
+python scripts/check-upgrade.py ../wz-522 . ../db
+python scripts/check-restart.py ../db http://127.0.0.1:3569/
+python scripts/bench-profile.py ../db http://127.0.0.1:3568/ http://127.0.0.1:3569/
+```
+
+Powrót do 6.5.0 umożliwia katalog `../wz-650` z powyższej procedury. Wersja 6.5.0 pomija nowe klucze analizy. Pozostałe punkty odtworzenia podano w planie. Przy próbie aktualizacji zachowaj adres i port, otwórz nową wersję online i zaczekaj na wymianę service workera. Nie czyść danych witryny. Format WZDB i magazyn ulubionych nie wymagają migracji. Starszy panel nie pokazuje historii decyzji. Przed powrotem wyeksportuj CSV.

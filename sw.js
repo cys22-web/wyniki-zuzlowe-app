@@ -1,10 +1,11 @@
-const CACHE_NAME = "wz-v6-5-0-preview";
+const CACHE_NAME = "wz-v6-5-1-preview";
 const APP_SHELL = [
   "./",
   "index.html",
   "style.css",
   "theme.js",
   "ui.js",
+  "profile.js",
   "app-core.js",
   "data-quality.js",
   "data-quality-worker.js",
@@ -96,7 +97,7 @@ self.addEventListener("fetch", (event) => {
       url.pathname.endsWith("data-quality.js") ||
       url.pathname.endsWith("data-quality-worker.js") ||
       url.pathname.endsWith("db-update.js") ||
-      url.pathname.endsWith("theme.js") || url.pathname.endsWith("ui.js") || url.pathname.endsWith("style.css") ||
+      url.pathname.endsWith("theme.js") || url.pathname.endsWith("profile.js") || url.pathname.endsWith("ui.js") || url.pathname.endsWith("style.css") ||
       url.pathname.endsWith("manifest.webmanifest"))
   ) {
     event.respondWith(networkFirst(event.request));

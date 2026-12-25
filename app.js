@@ -94,7 +94,7 @@ async function resetDefault(){
   await checkDatabaseUpdate({manual:true,reason:'reset'});
 }
 
-$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();findByText();$('suggest').classList.add('hidden')}});$('go').onclick=findByText;document.addEventListener('click',e=>{if(!e.target.closest('.searchWrap'))$('suggest').classList.add('hidden')});$('clearFilters').onclick=clearFilters;$('loadMore').onclick=()=>{shown+=60;renderResults()};$('sort').onchange=e=>{sortMode=e.target.value;applyFilters()};$('favBtn').onclick=toggleFav;$('brand').onclick=goHome;$('dataBtn').onclick=()=>$('dataModal').classList.remove('hidden');$('closeData').onclick=()=>$('dataModal').classList.add('hidden');$('refreshDB').onclick=()=>checkDatabaseUpdate({manual:true,reason:'manual'});$('dataModal').addEventListener('click',e=>{if(e.target===$('dataModal'))$('dataModal').classList.add('hidden')});$('fileInput').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f){toast('Nie wybrano pliku');return}progress(true,'Aktualizacja bazy','Przygotowuję plik '+f.name+'…',1);setTimeout(()=>handleFile(f),30)};$('resetDB').onclick=resetDefault;
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();findByText();$('suggest').classList.add('hidden')}});$('go').onclick=findByText;document.addEventListener('click',e=>{if(!e.target.closest('.searchWrap'))$('suggest').classList.add('hidden')});$('clearFilters').onclick=clearFilters;$('loadMore').onclick=()=>{const start=shown;shown+=60;renderResults(start)};$('sort').onchange=e=>{sortMode=e.target.value;applyFilters()};$('favBtn').onclick=toggleFav;$('brand').onclick=goHome;$('dataBtn').onclick=()=>$('dataModal').classList.remove('hidden');$('closeData').onclick=()=>$('dataModal').classList.add('hidden');$('refreshDB').onclick=()=>checkDatabaseUpdate({manual:true,reason:'manual'});$('dataModal').addEventListener('click',e=>{if(e.target===$('dataModal'))$('dataModal').classList.add('hidden')});$('fileInput').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f){toast('Nie wybrano pliku');return}progress(true,'Aktualizacja bazy','Przygotowuję plik '+f.name+'…',1);setTimeout(()=>handleFile(f),30)};$('resetDB').onclick=resetDefault;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').classList.remove('hidden')});$('installBtn').onclick=async()=>{if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('installBtn').classList.add('hidden')}};
 window.addEventListener('online',()=>requestLifecycleDatabaseCheck('online',true));
 window.addEventListener('focus',()=>requestLifecycleDatabaseCheck('focus'));
@@ -127,7 +127,13 @@ goHome=function(){ $('compareSection').classList.add('hidden'); _goHomeV2(); };
 // W obrębie każdego sezonu niższy wiersz arkusza oznacza nowszy wynik i jest wyświetlany wcześniej.
 const _selectPlayerV2=selectPlayer;
 selectPlayer=function(pid){
-  currentPid=pid;const p=DB.players[pid];$('q').value=p[0];$('suggest').classList.add('hidden');$('compareSection').classList.add('hidden');$('home').classList.add('hidden');$('profile').classList.remove('hidden');$('filtersPanel').classList.remove('hidden');$('resultsSection').classList.remove('hidden');$('playerName').textContent=p[0];const meta=[];if(val(p[1]))meta.push(val(p[1]));if(p[2])meta.push('ur. '+fmtBirthDate(p[2]));$('playerMeta').textContent=meta.join(' • ')||'Brak dodatkowych danych';currentAll=(playerRefs[pid]||[]).map(([y,i])=>[y,DB.years[y][i],i]);addRecent(p[3]);updateFavButton();fillFilters();applyFilters();if(!routeApplying)document.querySelector('#profile').scrollIntoView({behavior:'auto',block:'start'})
+  currentPid=pid;const p=DB.players[pid];$('q').value=p[0];$('suggest').classList.add('hidden');$('compareSection').classList.add('hidden');$('home').classList.add('hidden');$('profile').classList.remove('hidden');$('filtersPanel').classList.remove('hidden');$('resultsSection').classList.remove('hidden');$('playerName').textContent=p[0];const meta=[];if(val(p[1]))meta.push(val(p[1]));if(p[2])meta.push('ur. '+fmtBirthDate(p[2]));$('playerMeta').textContent=meta.join(' • ')||'Brak dodatkowych danych';currentAll=(playerRefs[pid]||[]).map(([y,i])=>[y,DB.years[y][i],i]);addRecent(p[3]);updateFavButton();
+  profileRows=metricRecords(currentAll);
+  for (const record of profileRows) {
+    record.type=CORE.eventType(eventData(record.season,eventFromRow(record.season,record.rowIndex)));
+    record.capacity=val(record.ref[1][12]);
+  }
+  applyFilters();if(!routeApplying)document.querySelector('#profile').scrollIntoView({behavior:'auto',block:'start'})
 };
 applyFilters=function(){if(currentPid===null)return;shown=60;const fy=$('season').value,fl=$('league').value,fc=$('comp').value,ft=$('track').value,fq=norm($('within').value);filtered=sortResultRefs(currentAll.filter(([y,r])=>{if(fy&&y!==fy)return false;if(fl&&val(r[8])!==fl)return false;if(fc&&val(r[10])!==fc)return false;if(ft&&val(r[9])!==ft)return false;if(fq){const hay=norm([val(r[3]),val(r[4]),val(r[5]),val(r[6]),val(r[7]),val(r[8]),val(r[9]),val(r[10]),val(r[11]),val(r[13])].join(' '));if(!hay.includes(fq))return false}return true}));renderStats();renderPlayerAnalytics();renderResults()};
 
@@ -230,8 +236,38 @@ function participantHTML(r){const pid=r[0],p=DB.players[pid],pts=val(r[1])||'—
 function openEventDetail(y,ei,from='events'){const d=eventData(String(y),+ei);if(!d)return;currentEvent=[String(y),+ei];eventReturnView=from;hideMainViews();$('compareSection').classList.add('hidden');$('playerAnalytics').classList.add('hidden');$('eventsSection').classList.add('hidden');$('searchPanel').classList.add('hidden');$('eventDetail').classList.remove('hidden');const r=d.r,score=d.classicTeam?val(r[7]):'',league=val(r[8]),track=val(r[9]),comp=val(r[10]),round=val(r[11]),cap=val(r[12]);$('eventDetailYear').textContent=d.eventDate?fmtDate(d.eventDate):d.y;$('eventDetailTitle').textContent=eventTitle(d);$('eventDetailScore').textContent=score||'';$('eventDetailScore').classList.toggle('hidden',!score);$('eventDetailMeta').textContent=[league,track,comp,round,cap?`Pojemność: ${cap}`:'',`${d.count} uczestników`].filter(Boolean).join(' • ');$('eventTeams').innerHTML=d.multiTeam?d.teams.map(team=>`<span><b>${esc(team.name)}</b>${team.score?` ${esc(team.score)} pkt`:''}</span>`).join(''):'';$('eventTeams').classList.toggle('hidden',!d.multiTeam);const rows=DB.years[d.y].slice(d.start,d.start+d.count);$('participants').innerHTML=participantList(d,rows);$('participants').querySelectorAll('[data-participant-pid]').forEach(x=>x.onclick=()=>selectPlayer(+x.dataset.participantPid));scrollTo({top:0,behavior:'auto'})}
 function closeEventDetail(){if(eventReturnView==='profile'&&currentPid!==null){$('eventDetail').classList.add('hidden');selectPlayer(currentPid)}else{$('eventDetail').classList.add('hidden');$('eventsSection').classList.remove('hidden');$('searchPanel').classList.add('hidden');scrollTo({top:0,behavior:'auto'})}}
 function eventFromRow(y,i){const ei=rowEventMap[y]?.[i];return Number.isInteger(ei)&&ei>=0?ei:null}
-function cardV4(y,r,i){const pts=val(r[1])||'—',heats=val(r[2]),e=val(r[3]),f=val(r[4]),g=val(r[5]),h=val(r[6]),score=val(r[7]),league=val(r[8]),track=val(r[9]),comp=val(r[10]),round=val(r[11]),cap=val(r[12]),notes=val(r[13]),startNumber=val(r[14]),ei=eventFromRow(y,i),eventDate=ei===null?'':eventData(y,ei)?.eventDate||'';const team=!!(g&&h&&score),title=comp||league||'Wynik',sec=[eventDate?fmtDate(eventDate):y,league,track,round].filter(Boolean).join(' • ');let mid='';if(team)mid=`<div class="match"><span><b>${esc(g)}</b> – ${esc(h)}</span><span><b>${esc(score)}</b></span></div>`;else{const ex=[e,f,g,h].filter(Boolean);if(ex.length)mid=`<div class="extras">${esc(ex.join(' • '))}</div>`}const extra=[startNumber?`Numer startowy: ${startNumber}`:'',cap?`Pojemność: ${cap}`:'',notes?`Uwagi: ${notes}`:''].filter(Boolean).join(' • ');return `<article class="card"><div class="cardTop"><div><div class="eventTitle">${esc(title)}${startNumber?` <span class="startNumber">#${esc(startNumber)}</span>`:''}</div><div class="secondary">${esc(sec)}</div></div><div class="pts">${esc(pts)}<small>pkt</small></div></div>${mid}${heats?`<div class="heat">Biegi: ${heatMarkup(heats)}</div>`:''}${extra?`<div class="extras">${esc(extra)}</div>`:''}${ei!==null?`<button class="eventFromResult" data-profile-event-y="${esc(y)}" data-profile-event-i="${ei}">Otwórz pełną kartę zawodów</button>`:''}</article>`}
-renderResults=function(){const box=$('results');if(!filtered.length){box.innerHTML='<div class="panel empty">Brak wyników dla wybranych filtrów. <button data-reset class="miniBtn">Wyczyść filtry</button></div>';$('loadMore').classList.add('hidden');$('shownInfo').textContent='';return}const part=filtered.slice(0,shown);let html='',last='';for(const [y,r,i] of part){if(y!==last){html+=`<div class="yearHead"><b>${esc(y)}</b></div>`;last=y}html+=cardV4(y,r,i)}box.innerHTML=html;box.querySelectorAll('[data-profile-event-y]').forEach(x=>x.onclick=()=>openEventDetail(x.dataset.profileEventY,+x.dataset.profileEventI,'profile'));$('loadMore').classList.toggle('hidden',shown>=filtered.length);$('shownInfo').textContent=`Pokazano ${Math.min(shown,filtered.length)} z ${filtered.length}`};
+renderResults=function(start=0){
+  const box=$("results");
+  if(!filtered.length){
+    box.innerHTML='<div class="panel empty">Brak wyników dla wybranych filtrów. <button data-reset class="miniBtn">Wyczyść filtry</button></div>';
+    $("loadMore").classList.add("hidden");
+    $("shownInfo").textContent="";
+    return;
+  }
+  let html="", last=filtered[start-1]?.[0];
+  const count=Math.min(shown,filtered.length);
+  for(let n=start; n<count; n++){
+    const [year,row,index]=filtered[n];
+    if(year!==last){
+      html+=`<div class="yearHead"><b>${esc(year)}</b></div>`;
+      last=year;
+    }
+    html+=resultDetails(year,row,index);
+  }
+  if(start) box.insertAdjacentHTML("beforeend",html);
+  else box.innerHTML=html;
+  $("loadMore").classList.toggle("hidden",count>=filtered.length);
+  $("shownInfo").textContent=`Pokazano ${count} z ${filtered.length}`;
+};
+$("results").addEventListener("click",event=>{
+  const button=event.target.closest("button");
+  if(!button)return;
+  if(button.dataset.profileEventY)
+    openEventDetail(button.dataset.profileEventY,+button.dataset.profileEventI,"profile");
+  else if(button.matches("[data-track-history]"))
+    openTrackHistory(button.dataset.trackHistory);
+});
+
 
 $('eventsBtn').onclick=openEvents;$('homeEvents').onclick=openEvents;$('eventsBack').onclick=goHome;$('eventDetailBack').onclick=closeEventDetail;$('eventSearchBtn').onclick=applyEventFilters;$('eventQ').addEventListener('input',applyEventFilters);$('eventQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyEventFilters()}});['eventSeason','eventType','eventLeague','eventTrack','eventComp','eventSort'].forEach(id=>$(id).addEventListener('change',applyEventFilters));$('eventClear').onclick=clearEventFilters;$('eventMore').onclick=()=>{eventShown+=60;renderEventList()};
 
@@ -323,14 +359,14 @@ function captureViewContext(){
   return context;
 }
 
-function persistHistoryContext(){if(routeApplying||!DB)return;const context=captureViewContext();history.replaceState({wz43:true,route:context.route,context},'',CORE.urlForRoute(location.href,context.route))}
-function pushCurrentRoute(){if(routeApplying||!DB)return;const route=currentRoute(),context=captureViewContext();history.pushState({wz43:true,route,context},'',CORE.urlForRoute(location.href,route))}
+function persistHistoryContext(){if(routeApplying||!DB)return;const context=captureViewContext();rememberProfile(context.route);history.replaceState({wz43:true,route:context.route,context},'',CORE.urlForRoute(location.href,context.route))}
+function pushCurrentRoute(){if(routeApplying||!DB)return;const route=currentRoute(),context=captureViewContext();rememberProfile(route);history.pushState({wz43:true,route,context},'',CORE.urlForRoute(location.href,route))}
 
 async function restoreScroll(value){await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));scrollTo({top:Number(value)||0,behavior:'instant'})}
 async function applyRoute(route,context=null){
   const next=CORE.normalizeRoute(route);routeApplying=true;
   try{
-    if(next.view==='player'){const pid=findPidByKey(next.playerKey);if(pid<0){goHome();toast('Nie znaleziono zawodnika z udostępnionego linku')}else{selectPlayer(pid);if(context?.controls){setControlValues(context.controls);sortMode=$('sort').value||'new'}}}
+    if(next.view==='player'){const pid=findPidByKey(next.playerKey);if(pid<0){goHome();toast('Nie znaleziono zawodnika z udostępnionego linku')}else{selectPlayer(pid,profileSettings(next,context))}}
     else if(next.view==='events'){openEvents();setControlValues({eventSeason:next.eventSeason,eventType:next.eventType,eventLeague:next.eventLeague,eventTrack:next.eventTrack,eventComp:next.eventCompetition,eventQ:next.eventSearch,eventSort:next.eventSort||'newest'});eventTimeMode=context?.eventTimeMode||next.eventTime||'all';eventTeamFilter=context?.eventTeamFilter||next.eventTeam||'';if(context?.controls)setControlValues(context.controls);applyEventFilters();eventShown=Math.max(60,Number(context?.eventShown)||60);renderEventList()}
     else if(next.view==='compare'){const a=findPidByKey(next.playerA),b=findPidByKey(next.playerB);openCompare(a>=0?a:null);if(a>=0){cmpPidA=a;$('cmpA').value=DB.players[a][0]}if(b>=0){cmpPidB=b;$('cmpB').value=DB.players[b][0]}if(a>=0&&b>=0){cmpFillFilters();$('compareFiltersPanel').classList.remove('hidden');if(context?.controls)setControlValues(context.controls);renderComparison(context)}}
     else if(next.view==='event'){const ref=eventKeyMap.get(next.eventKey);if(!ref){goHome();toast('Nie znaleziono wydarzenia z udostępnionego linku')}else openEventDetail(ref[0],ref[1],context?.eventReturnView||'events')}
@@ -345,7 +381,7 @@ async function shareUrl(title,url){
 }
 
 const _activateDBV43=activateDB;
-activateDB=async function(db){await _activateDBV43(db);if(!initialRouteApplied){initialRouteApplied=true;const route=CORE.routeFromUrl(location.href);await applyRoute(route);const context=captureViewContext();history.replaceState({wz43:true,route:context.route,context},'',CORE.urlForRoute(location.href,context.route))}};
+activateDB=async function(db){await _activateDBV43(db);if(!initialRouteApplied){initialRouteApplied=true;const route=CORE.routeFromUrl(location.href);await applyRoute(route,history.state?.wz43 && history.state.context?.analysis && history.state.route?.playerKey===route.playerKey ? history.state.context : null);const context=captureViewContext();history.replaceState({wz43:true,route:context.route,context},'',CORE.urlForRoute(location.href,context.route))}};
 
 activateUpdatedDB=async function(db){const hadDatabase=!!DB,context=hadDatabase?captureViewContext():null;await activateDB(db);if(context){await applyRoute(context.route,context);persistHistoryContext()}};
 
@@ -366,7 +402,7 @@ $('compareBack').onclick=()=>history.length>1?history.back():goHome();$('eventsB
 $('playerShare').onclick=()=>{if(currentPid!==null)void shareUrl(`Wyniki: ${DB.players[currentPid][0]}`,CORE.formatPlayerUrl(location.href,DB.players[currentPid][3]))};
 $('eventShare').onclick=()=>{if(currentEvent){const key=eventRefKeys.get(`${currentEvent[0]}:${currentEvent[1]}`),d=eventData(currentEvent[0],currentEvent[1]);if(key&&d)void shareUrl(`Wyniki: ${eventTitle(d)}`,CORE.formatEventUrl(location.href,key))}};
 $('statsClear').onclick=clearFilters;
-['season','league','comp','track','sort'].forEach(id=>$(id).addEventListener('change',persistHistoryContext));$('within').addEventListener('input',persistHistoryContext);$('loadMore').addEventListener('click',persistHistoryContext);
+$('sort').addEventListener('change',persistHistoryContext);$('loadMore').addEventListener('click',persistHistoryContext);
 ['eventSeason','eventType','eventLeague','eventTrack','eventComp','eventSort'].forEach(id=>$(id).addEventListener('change',persistHistoryContext));$('eventQ').addEventListener('input',persistHistoryContext);$('eventMore').addEventListener('click',persistHistoryContext);
 ['cmpSeason','cmpLeague','cmpComp','cmpTrack'].forEach(id=>$(id).addEventListener('change',persistHistoryContext));$('runCompare').addEventListener('click',()=>setTimeout(persistHistoryContext,0));
 
@@ -378,14 +414,16 @@ let playerView='results',rowHomeAwayMap={},teamClassification={events:0,classifi
 metricRecords=function(rows){return (rows||[]).map(([season,row,index],fallback)=>{const rowIndex=Number.isInteger(index)?index:fallback,ei=eventFromRow(season,rowIndex),event=ei===null?null:eventData(season,ei);return {season,eventDate:event?.eventDate||'',date:event?.eventDate||'',points:val(row[1]),heats:val(row[2]),startNumber:val(row[14]),league:val(row[8]),track:val(row[9]),competition:val(row[10]),home:val(row[5]),away:val(row[6]),score:val(row[7]),round:val(row[11]),homeAway:rowHomeAwayMap[season]?.[rowIndex]||'UNKNOWN',order:rowIndex,rowIndex,eventKey:ei===null?'':eventRefKeys.get(`${season}:${ei}`)||'',ref:[season,row,rowIndex]}})};
 
 function playerFilterValues(){const tracks=[...advancedTrackSelection];return {season:$('season').value,league:$('league').value,competition:$('comp').value,track:tracks.length?'':$('track').value,tracks,trackMode:advancedTrackMode,search:$('within').value}}
-function setSelectOptions(id,values,label,current){const node=$(id),safe=[...values];if(id==="league"||id==="comp")current=safe.find(v=>CORE.filterLabel(v)===CORE.filterLabel(current))||current;if(current&&!safe.includes(current))safe.unshift(current);node.innerHTML=`<option value="">${esc(label)}</option>`+safe.map(value=>`<option value="${esc(value)}">${esc(value)}${value===current&&!values.includes(value)?' • poza zakresem':''}</option>`).join('');node.value=current||''}
-function refreshPlayerFilterOptions(){if(currentPid===null)return;const filters=playerFilterValues(),available=CORE.cascadingFilterOptions(metricRecords(currentAll),filters);setSelectOptions('season',available.season,'Wszystkie sezony',filters.season);setSelectOptions('league',available.league,'Wszystkie ligi / kraje',filters.league);setSelectOptions('comp',available.competition,'Wszystkie rozgrywki',filters.competition);setSelectOptions('track',available.track,advancedTrackSelection.size?'Tor pojedynczy wyłączony':'Wszystkie tory',filters.track);$('track').disabled=advancedTrackSelection.size>0;renderAdvancedTrackOptions(available.track)}
-fillFilters=function(){['season','league','comp','track'].forEach(id=>$(id).value='');$('within').value='';advancedTrackSelection.clear();advancedTrackMode='include';advancedTrackQuery='';refreshPlayerFilterOptions()};
-
+function setSelectOptions(id,values,label,current){const node=$(id),safe=[...values];if(id==='track')current=safe.find(v=>CORE.canonicalTrackKey(v)===CORE.canonicalTrackKey(current))||current;if(id==="league"||id==="comp")current=safe.find(v=>CORE.filterLabel(v)===CORE.filterLabel(current))||current;if(current&&!safe.includes(current))safe.unshift(current);node.innerHTML=`<option value="">${esc(label)}</option>`+safe.map(value=>`<option value="${esc(value)}">${esc(value)}${value===current&&!values.includes(value)?' · brak dopasowania':''}</option>`).join('');node.value=current||''}
+function refreshPlayerFilterOptions(){if(currentPid===null)return;const filters=playerFilterValues(),available=CORE.cascadingFilterOptions(profileRows,filters);
+  setSelectOptions('capacity',unique(profileRows.map(r=>r.capacity)),'Wszystkie klasy',$('capacity').value);
+  const known=new Set(available.track.map(CORE.canonicalTrackKey));
+  missingTracks=new Set(filters.tracks.map(CORE.canonicalTrackKey).filter(k=>!known.has(k)));
+  setSelectOptions('season',available.season,'Wszystkie sezony',filters.season);setSelectOptions('league',available.league,'Wszystkie ligi / kraje',filters.league);setSelectOptions('comp',available.competition,'Wszystkie rozgrywki',filters.competition);setSelectOptions('track',available.track,advancedTrackSelection.size?'Tor pojedynczy wyłączony':'Wszystkie tory',filters.track);$('track').disabled=advancedTrackSelection.size>0;renderAdvancedTrackOptions(available.track)}
 playerScope=function(){const parts=[$('season').value,$('league').value,$('comp').value,$('track').value,$('within').value&&`„${$('within').value.trim()}”`].filter(Boolean);return parts.length?parts.join(' • '):'Cała kariera'};
 
-function setPlayerView(view,{historyUpdate=true}={}){playerView=['results','form','stats','threshold'].includes(view)?view:'results';$('resultsSection').classList.toggle('hidden',playerView!=='results');$('playerStatsView').classList.toggle('hidden',!['form','stats'].includes(playerView));$('playerStatsView').classList.toggle('formOnly',playerView==='form');$('thresholdView').classList.toggle('hidden',playerView!=='threshold');$('playerTabs').querySelectorAll('[data-player-view]').forEach(button=>{const active=button.dataset.playerView===playerView;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active))});if(playerView==='form')renderCurrentForm();if(playerView==='stats')renderPlayerAnalytics();if(playerView==='threshold')renderThreshold();if(historyUpdate&&!routeApplying)persistHistoryContext()}
-function hidePlayerV44(){$('playerNav').classList.add('hidden');$('playerStatsView').classList.add('hidden');$('thresholdView').classList.add('hidden')}
+function setPlayerView(view,{historyUpdate=true,render=true}={}){playerView=['results','form','stats','threshold'].includes(view)?view:'results';$('resultsSection').classList.toggle('hidden',playerView!=='results');$('playerStatsView').classList.toggle('hidden',!['form','stats'].includes(playerView));$('playerStatsView').classList.toggle('formOnly',playerView==='form');$('thresholdView').classList.toggle('hidden',playerView!=='threshold');$('playerTabs').querySelectorAll('[data-player-view]').forEach(button=>{const active=button.dataset.playerView===playerView;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active))});syncProfileEmpty();if(render){if(playerView==='form')renderCurrentForm();if(playerView==='stats')renderPlayerAnalytics();if(playerView==='threshold')renderThreshold()}if(historyUpdate&&!routeApplying)persistHistoryContext()}
+function hidePlayerV44(){$('profileEmpty').classList.add('hidden');$('playerNav').classList.add('hidden');$('playerStatsView').classList.add('hidden');$('thresholdView').classList.add('hidden')}
 
 applyFilters=function(){if(currentPid===null)return;shown=60;const model=CORE.filterRecords(metricRecords(currentAll),playerFilterValues());filtered=CORE.sortPlayerResults(model,sortMode).map(record=>record.ref);refreshPlayerFilterOptions();renderStats();renderPlayerAnalytics();renderResults();$('playerScope').textContent=playerScope();renderThreshold()};
 
@@ -401,7 +439,13 @@ function renderThreshold(){if(currentPid===null||!$('thresholdOutput'))return;co
 }
 
 const _selectPlayerV44=selectPlayer;
-selectPlayer=function(pid){playerView='results';const result=_selectPlayerV44(pid);$('playerNav').classList.remove('hidden');setPlayerView('results',{historyUpdate:false});$('playerScope').textContent=playerScope();return result};
+selectPlayer=function(pid,state=profileSettings()){
+  restoreProfile(state);
+  const result=_selectPlayerV44(pid);
+  $('playerNav').classList.remove('hidden');
+  setPlayerView(playerView,{historyUpdate:false,render:false});
+  return result;
+};
 const _goHomeV44=goHome;goHome=function(){hidePlayerV44();return _goHomeV44()};
 const _openEventsV44=openEvents;openEvents=function(){hidePlayerV44();return _openEventsV44()};
 const _openCompareV44=openCompare;openCompare=function(pid=null){hidePlayerV44();return _openCompareV44(pid)};
@@ -410,10 +454,7 @@ const _openEventDetailV44=openEventDetail;openEventDetail=function(y,ei,from='ev
 const _currentRouteV44=currentRoute;
 currentRoute=function(){const route=_currentRouteV44();if(route.view!=='player')return route;return {...route,profileView:playerView,threshold:$('thresholdLine').value,season:$('season').value,league:$('league').value,competition:$('comp').value,track:advancedTrackSelection.size?'':$('track').value,tracks:[...advancedTrackSelection],trackMode:advancedTrackMode,homeAway:$('thresholdPlace').value,lastN:+$('thresholdLast').value,pointsMode:$('thresholdPoints').value}};
 const _captureViewContextV44=captureViewContext;
-captureViewContext=function(){const context=_captureViewContextV44();if(context.route.view==='player'){context.controls={...(context.controls||{}),...controlValues(['thresholdLine','thresholdPlace','thresholdLast','thresholdPoints'])};context.playerView=playerView}return context};
-const _applyRouteV44=applyRoute;
-applyRoute=async function(route,context=null){await _applyRouteV44(route,context);const next=CORE.normalizeRoute(route);if(next.view!=='player'||currentPid===null)return;advancedTrackSelection=new Set(next.tracks||[]);advancedTrackMode=next.trackMode==='exclude'?'exclude':'include';setControlValues({season:next.season,league:next.league,comp:next.competition,track:advancedTrackSelection.size?'':next.track,thresholdLine:next.threshold??'8,5',thresholdPlace:next.homeAway,thresholdLast:String(next.lastN||0),thresholdPoints:next.pointsMode});if(context?.controls)setControlValues(context.controls);setPlayerView(context?.playerView||next.profileView,{historyUpdate:false})};
-
+captureViewContext=function(){const context=_captureViewContextV44();if(context.route.view==='player'){context.controls={...(context.controls||{}),...controlValues(['thresholdLine','thresholdPlace','thresholdLast','thresholdPoints'])};context.playerView=playerView;context.analysis=cleanProfile({...context.route,sort:sortMode,trackPreferences})}return context};
 $('quickThresholds').innerHTML=[5.5,6.5,7.5,8.5,9.5,10.5,11.5].map(line=>`<button type="button" data-line="${line}">${String(line).replace('.',',')}</button>`).join('');
 $('quickThresholds').querySelectorAll('button').forEach(button=>button.onclick=()=>{$('thresholdLine').value=String(button.dataset.line).replace('.',',');renderThreshold();persistHistoryContext()});
 $('playerTabs').querySelectorAll('[data-player-view]').forEach(button=>button.onclick=()=>setPlayerView(button.dataset.playerView));
@@ -429,7 +470,7 @@ function renderAdvancedTrackOptions(values=advancedTrackAvailable){
   advancedTrackAvailable=CORE.canonicalDisplayValues([...(values||[]),...advancedTrackSelection],'track');
   const query=norm(advancedTrackQuery),visible=advancedTrackAvailable.filter(track=>!query||norm(track).includes(query));
   const selectedKeys=new Set([...advancedTrackSelection].map(CORE.canonicalTrackKey));
-  if(!$('multiTrackPanel').classList.contains('hidden'))$('multiTrackOptions').innerHTML=visible.length?visible.map(track=>`<label class="multiTrackOption"><input type="checkbox" data-multi-track="${esc(track)}" ${selectedKeys.has(CORE.canonicalTrackKey(track))?'checked':''}><span>${esc(track)}</span></label>`).join(''):'<div class="empty">Brak torów pasujących do wyszukiwania.</div>';
+  if(!$('multiTrackPanel').classList.contains('hidden'))$('multiTrackOptions').innerHTML=visible.length?visible.map(track=>`<label class="multiTrackOption"><input type="checkbox" data-multi-track="${esc(track)}" ${selectedKeys.has(CORE.canonicalTrackKey(track))?'checked':''}><span>${esc(track)}${missingTracks.has(CORE.canonicalTrackKey(track))?' · brak dopasowania':''}</span></label>`).join(''):'<div class="empty">Brak torów pasujących do wyszukiwania.</div>';
   $('multiTrackCount').textContent=`${selectedKeys.size} wybranych`;
   $('multiTrackSummary').textContent=selectedKeys.size?`${advancedTrackMode==='exclude'?'Wszystkie poza':'Tylko wybrane'} • ${selectedKeys.size}`:'Filtr zaawansowany nieaktywny';
   document.querySelectorAll('input[name="multiTrackMode"]').forEach(input=>{input.checked=input.value===advancedTrackMode});
@@ -444,7 +485,7 @@ function formBlock(title,stats){const availability=stats.available<stats.request
 
 function renderCurrentForm(){if(currentPid===null)return;const records=metricRecords(filtered),form=CORE.currentForm(records);$('currentForm').innerHTML=formBlock('Ostatnie 5',form.last5)+formBlock('Ostatnie 10',form.last10);renderFormChart(records)}
 
-function formChartValue(record,metric){const points=CORE.parsePointsBreakdown(record.points),heats=CORE.parseHeats(record.heats);if(metric==='points')return points.pointsReliable?points.points:null;if(!points.pointsReliable||!heats.rides)return null;const total=points.reliable?points.totalWithBonus:points.points;return total/heats.rides}
+function formChartValue(record,metric,points=CORE.parsePointsBreakdown(record.points),heats=CORE.parseHeats(record.heats)){if(metric==='points')return points.pointsReliable?points.points:null;if(!points.pointsReliable||!heats.rides)return null;const total=points.reliable?points.totalWithBonus:points.points;return total/heats.rides}
 
 function renderFormChart(records){const box=$('formChart'),status=$('formChartValue');if(!box)return;const recent=CORE.lastRecords(records,30),series=recent.map(record=>({record,value:formChartValue(record,formChartMetric)})).filter(item=>item.value!==null);$('formChartToggle').querySelectorAll('[data-form-metric]').forEach(button=>button.classList.toggle('active',button.dataset.formMetric===formChartMetric));if(!series.length){box.innerHTML='<div class="chartEmpty">Brak wiarygodnych danych do wykresu formy.</div>';status.textContent='';return}const moving=series.map((item,index)=>{const window=series.slice(Math.max(0,index-4),index+1);return window.reduce((sum,entry)=>sum+entry.value,0)/window.length}),width=720,height=250,left=38,right=18,top=20,bottom=35,plotW=width-left-right,plotH=height-top-bottom,max=Math.max(1,...series.map(item=>item.value)),min=Math.min(0,...series.map(item=>item.value)),range=Math.max(1,max-min),x=index=>left+(series.length===1?plotW/2:index*plotW/(series.length-1)),y=value=>top+(max-value)*plotH/range;let svg=`<svg class="formChart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Forma zawodnika w kolejnych startach">`;for(let i=0;i<=4;i++){const value=max-range*i/4,gy=top+i*plotH/4;svg+=`<line class="chartGrid" x1="${left}" y1="${gy}" x2="${width-right}" y2="${gy}"></line><text class="chartAxis" x="${left-6}" y="${gy+4}" text-anchor="end">${fmtNum(value,1)}</text>`}if(series.length>1){svg+=`<path class="formResultLine" d="${series.map((item,index)=>`${index?'L':'M'} ${x(index)} ${y(item.value)}`).join(' ')}"></path><path class="movingAverageLine" d="${moving.map((value,index)=>`${index?'L':'M'} ${x(index)} ${y(value)}`).join(' ')}"></path>`}series.forEach((item,index)=>{const record=item.record,heat=formChartValue(record,'heat'),label=[record.season,record.track,record.competition,`${record.points||'—'} pkt`,heat===null?'':`śr. biegowa ${fmtNum(heat,3)}`].filter(Boolean).join(' • ');svg+=`<g class="chartPoint" tabindex="0" data-form-label="${esc(label)}"><circle cx="${x(index)}" cy="${y(item.value)}" r="5"></circle><title>${esc(label)}</title></g>`});svg+='</svg>';box.innerHTML=svg;const show=event=>{status.textContent=event.currentTarget.dataset.formLabel};box.querySelectorAll('[data-form-label]').forEach(point=>{point.addEventListener('pointerenter',show);point.addEventListener('focus',show);point.addEventListener('click',show)});status.textContent=series.at(-1)?.record?[series.at(-1).record.season,series.at(-1).record.track,`${series.at(-1).record.points||'—'} pkt`].filter(Boolean).join(' • '):''}
 
@@ -454,13 +495,13 @@ function renderComparisonForm(leftRows,rightRows,leftPlayer,rightPlayer){const l
 
 function syncFastControls(){const place=$('thresholdPlace').value,last=$('thresholdLast').value;$('thresholdRangeChips').querySelectorAll('[data-threshold-last]').forEach(button=>button.classList.toggle('active',button.dataset.thresholdLast===last));$('thresholdPlaceChips').querySelectorAll('[data-threshold-place]').forEach(button=>button.classList.toggle('active',button.dataset.thresholdPlace===place));renderQuickProfileFilters()}
 
-function renderQuickProfileFilters(){if(currentPid===null)return;const records=metricRecords(currentAll),seasons=[...new Set(records.map(record=>record.season))].sort((a,b)=>+b-+a),latest=seasons[0]||'',ekstraligaCompetition=records.find(record=>CORE.normalize(record.competition)==='ekstraliga')?.competition||'',ekstraligaLeague=records.find(record=>CORE.normalize(record.league)==='ekstraliga')?.league||'',buttons=[];if(latest)buttons.push({type:'season',value:latest,label:latest,active:$('season').value===latest});if(ekstraligaCompetition)buttons.push({type:'competition',value:ekstraligaCompetition,label:'Ekstraliga',active:$('comp').value===ekstraligaCompetition});else if(ekstraligaLeague)buttons.push({type:'league',value:ekstraligaLeague,label:'Ekstraliga',active:$('league').value===ekstraligaLeague});buttons.push({type:'place',value:'HOME',label:'Dom',active:$('thresholdPlace').value==='HOME'},{type:'place',value:'AWAY',label:'Wyjazd',active:$('thresholdPlace').value==='AWAY'},{type:'last',value:'5',label:'Ostatnie 5',active:$('thresholdLast').value==='5'},{type:'last',value:'10',label:'Ostatnie 10',active:$('thresholdLast').value==='10'});$('quickProfileFilters').innerHTML=buttons.map(item=>`<button class="${item.active?'active':''}" data-quick-type="${item.type}" data-quick-value="${esc(item.value)}">${esc(item.label)}</button>`).join('')+'<button class="clearChip" data-quick-type="clear">× Wyczyść</button>';$('quickProfileFilters').querySelectorAll('[data-quick-type]').forEach(button=>button.onclick=()=>{const type=button.dataset.quickType,value=button.dataset.quickValue;if(type==='season')$('season').value=$('season').value===value?'':value;else if(type==='league')$('league').value=$('league').value===value?'':value;else if(type==='competition')$('comp').value=$('comp').value===value?'':value;else if(type==='place')$('thresholdPlace').value=$('thresholdPlace').value===value?'':value;else if(type==='last')$('thresholdLast').value=$('thresholdLast').value===value?'0':value;else if(type==='clear'){clearProfileFiltersV45();return}applyFilters();persistHistoryContext()})}
+function renderQuickProfileFilters(){if(currentPid===null)return;const records=profileRows,seasons=[...new Set(records.map(record=>record.season))].sort((a,b)=>+b-+a),latest=seasons[0]||'',ekstraligaCompetition=records.find(record=>CORE.normalize(record.competition)==='ekstraliga')?.competition||'',ekstraligaLeague=records.find(record=>CORE.normalize(record.league)==='ekstraliga')?.league||'',buttons=[];if(latest)buttons.push({type:'season',value:latest,label:latest,active:$('season').value===latest});if(ekstraligaCompetition)buttons.push({type:'competition',value:ekstraligaCompetition,label:'Ekstraliga',active:$('comp').value===ekstraligaCompetition});else if(ekstraligaLeague)buttons.push({type:'league',value:ekstraligaLeague,label:'Ekstraliga',active:$('league').value===ekstraligaLeague});buttons.push({type:'place',value:'HOME',label:'Dom',active:$('thresholdPlace').value==='HOME'},{type:'place',value:'AWAY',label:'Wyjazd',active:$('thresholdPlace').value==='AWAY'},{type:'last',value:'5',label:'Ostatnie 5',active:$('thresholdLast').value==='5'},{type:'last',value:'10',label:'Ostatnie 10',active:$('thresholdLast').value==='10'});$('quickProfileFilters').innerHTML=buttons.map(item=>`<button class="${item.active?'active':''}" data-quick-type="${item.type}" data-quick-value="${esc(item.value)}">${esc(item.label)}</button>`).join('')+'<button class="clearChip" data-quick-type="clear">× Wyczyść</button>';$('quickProfileFilters').querySelectorAll('[data-quick-type]').forEach(button=>button.onclick=()=>{const type=button.dataset.quickType,value=button.dataset.quickValue;if(type==='season')$('season').value=$('season').value===value?'':value;else if(type==='league')$('league').value=$('league').value===value?'':value;else if(type==='competition')$('comp').value=$('comp').value===value?'':value;else if(type==='place')$('thresholdPlace').value=$('thresholdPlace').value===value?'':value;else if(type==='last')$('thresholdLast').value=$('thresholdLast').value===value?'0':value;else if(type==='clear'){clearProfileFiltersV45();return}applyFilters();persistHistoryContext()})}
 
 function clearProfileFiltersV45(){['season','league','comp','track'].forEach(id=>$(id).value='');$('within').value='';$('thresholdPlace').value='';$('thresholdLast').value='0';advancedTrackSelection.clear();advancedTrackMode='include';advancedTrackQuery='';applyFilters();persistHistoryContext()}
 
 playerScope=function(){const trackScope=advancedTrackSelection.size?`${advancedTrackMode==='exclude'?'bez':'tylko'}: ${[...advancedTrackSelection].join(', ')}`:$('track').value,parts=[$('season').value,$('league').value,$('comp').value,trackScope,$('thresholdPlace').value==='HOME'?'Dom':$('thresholdPlace').value==='AWAY'?'Wyjazd':'',+$('thresholdLast').value?`ostatnie ${$('thresholdLast').value}`:'',$('within').value&&`„${$('within').value.trim()}”`].filter(Boolean);return parts.length?parts.join(' • '):'Cała kariera'};
 
-applyFilters=function(){if(currentPid===null)return;shown=60;const base=CORE.filterRecords(metricRecords(currentAll),playerFilterValues()),place=$('thresholdPlace').value,lastN=+$('thresholdLast').value;profileFilteredModel=CORE.sortPlayerResults(CORE.filterRecords(base,{homeAway:place}),'old');const scoped=CORE.lastRecords(profileFilteredModel,lastN);filtered=CORE.sortPlayerResults(scoped,sortMode).map(record=>record.ref);refreshPlayerFilterOptions();renderStats();renderResults();
+applyFilters=function(){if(currentPid===null)return;shown=60;const base=CORE.filterRecords(profileRange(profileRows,controlValues(scopeFields)),playerFilterValues()),place=$('thresholdPlace').value,lastN=+$('thresholdLast').value;profileFilteredModel=CORE.sortPlayerResults(CORE.filterRecords(base,{homeAway:place}),'old');const scoped=CORE.lastRecords(profileFilteredModel,lastN);filtered=CORE.sortPlayerResults(scoped,sortMode).map(record=>record.ref);refreshPlayerFilterOptions();renderStats();renderResults();syncProfileEmpty();
   $('playerScope').textContent=playerScope();
   if(playerView==='stats')renderPlayerAnalytics();
   if(playerView==='form')renderCurrentForm();
@@ -473,18 +514,15 @@ $('thresholdRangeChips').innerHTML=[['5','Ostatnie 5'],['10','Ostatnie 10'],['20
 $('thresholdPlaceChips').innerHTML=[['','Wszystkie'],['HOME','Dom'],['AWAY','Wyjazd']].map(([value,label])=>`<button data-threshold-place="${value}">${label}</button>`).join('');
 $('thresholdRangeChips').querySelectorAll('[data-threshold-last]').forEach(button=>button.onclick=()=>{$('thresholdLast').value=button.dataset.thresholdLast;applyFilters();persistHistoryContext()});
 $('thresholdPlaceChips').querySelectorAll('[data-threshold-place]').forEach(button=>button.onclick=()=>{$('thresholdPlace').value=button.dataset.thresholdPlace;applyFilters();persistHistoryContext()});
-$('formChartToggle').querySelectorAll('[data-form-metric]').forEach(button=>button.onclick=()=>{formChartMetric=button.dataset.formMetric;renderFormChart(metricRecords(filtered))});
+$('formChartToggle').querySelectorAll('[data-form-metric]').forEach(button=>button.onclick=()=>{formChartMetric=button.dataset.formMetric;renderFormChart(metricRecords(filtered));persistHistoryContext()});
 
-['thresholdPlace','thresholdLast'].forEach(id=>$(id).addEventListener('change',()=>applyFilters()));
+['thresholdPlace','thresholdLast'].forEach(id=>$(id).addEventListener('change',()=>{applyFilters();persistHistoryContext()}));
 $('clearFilters').onclick=clearProfileFiltersV45;$('statsClear').onclick=clearProfileFiltersV45;
 $('multiTrackToggle').onclick=toggleAdvancedTracks;
 $('multiTrackSearch').oninput=event=>{advancedTrackQuery=event.target.value;renderAdvancedTrackOptions()};
 $('multiTrackAll').onclick=()=>{const query=norm(advancedTrackQuery);for(const track of advancedTrackAvailable){if(!query||norm(track).includes(query))advancedTrackSelection.add(track)}$('track').value='';applyFilters();persistHistoryContext()};
 $('multiTrackClear').onclick=clearAdvancedTracks;
 document.querySelectorAll('input[name="multiTrackMode"]').forEach(input=>input.onchange=()=>{if(!input.checked)return;advancedTrackMode=input.value==='exclude'?'exclude':'include';applyFilters();persistHistoryContext()});
-
-const _selectPlayerV45=selectPlayer;
-selectPlayer=function(pid){if(!routeApplying){$('thresholdPlace').value='';$('thresholdLast').value='0';advancedTrackSelection.clear();advancedTrackMode='include';advancedTrackQuery=''}return _selectPlayerV45(pid)};
 
 // ===== etap A: ligi profilu, historia toru i wykres formy =====
 let activeLeagueFamily='',formChartLimit='10';
@@ -494,7 +532,7 @@ playerFilterValues=function(){return {..._playerFilterValuesStageA(),leagueFamil
 
 renderQuickProfileFilters=function(){
   if(currentPid===null)return;
-  const records=metricRecords(currentAll),seasons=[...new Set(records.map(record=>record.season))].sort((a,b)=>+b-+a),latest=seasons[0]||'',ekstraligaCompetition=records.find(record=>CORE.normalize(record.competition)==='ekstraliga')?.competition||'',ekstraligaLeague=records.find(record=>CORE.normalize(record.league)==='ekstraliga')?.league||'',buttons=[];
+  const records=profileRows,seasons=[...new Set(records.map(record=>record.season))].sort((a,b)=>+b-+a),latest=seasons[0]||'',ekstraligaCompetition=records.find(record=>CORE.normalize(record.competition)==='ekstraliga')?.competition||'',ekstraligaLeague=records.find(record=>CORE.normalize(record.league)==='ekstraliga')?.league||'',buttons=[];
   if(latest)buttons.push({type:'season',value:latest,label:latest,active:$('season').value===latest});
   if(ekstraligaCompetition)buttons.push({type:'competition',value:ekstraligaCompetition,label:'Ekstraliga',active:$('comp').value===ekstraligaCompetition&&!activeLeagueFamily});
   else if(ekstraligaLeague)buttons.push({type:'league',value:ekstraligaLeague,label:'Ekstraliga',active:$('league').value===ekstraligaLeague&&!activeLeagueFamily});
@@ -515,14 +553,21 @@ renderQuickProfileFilters=function(){
 };
 
 const _clearProfileFiltersStageA=clearProfileFiltersV45;
-clearProfileFiltersV45=function(){activeLeagueFamily='';_clearProfileFiltersStageA()};
+clearProfileFiltersV45=function(){resetProfileScope();activeLeagueFamily='';_clearProfileFiltersStageA()};
 
 const _playerScopeStageA=playerScope;
-playerScope=function(){const family=activeLeagueFamily&&CORE.leagueQuickFilters(metricRecords(currentAll)).find(item=>item.id===activeLeagueFamily)?.label;return family?[family,_playerScopeStageA()==='Cała kariera'?'':_playerScopeStageA()].filter(Boolean).join(' • '):_playerScopeStageA()};
+playerScope=function(){
+  const parts=[];
+  if(activeLeagueFamily)parts.push(CORE.leagueQuickFilters(profileRows).find(item=>item.id===activeLeagueFamily)?.label||activeLeagueFamily);
+  scopeChips((label,value)=>parts.push(label+' '+value));
+  const other=_playerScopeStageA();
+  if(other!=='Cała kariera'||!parts.length)parts.push(other);
+  return parts.join(' • ');
+};
 
 function renderTrackHistorySummary(){
   const box=$('trackHistorySummary'),track=!advancedTrackSelection.size?$('track').value:'';
-  if(!box||!track){box?.classList.add('hidden');return;}
+  if(!box||!track||!filtered.length){box?.classList.add('hidden');return;}
   const history=CORE.trackHistory(profileFilteredModel,track),metric=history.metric,last5=history.last5.map(record=>record.points||'—').join(' • ')||'—';
   box.innerHTML=`<div class="trackHistoryHead"><div><span>Historia na torze</span><h3>${esc(track)}</h3></div><button class="miniBtn" data-clear-track-history>Wyczyść tor</button></div><div class="trackHistoryMetrics"><span>Starty <b>${metric.starts}</b></span><span>Biegi <b>${metric.heats}</b></span><span>Punkty <b>${fmtScore(metric.total)}</b></span><span>Bonusy <b>${fmtScore(metric.bonus)}</b></span><span>Śr. pkt/start <b>${fmtNum(metric.avg)}</b></span><span>Śr. biegowa z bonusami <b>${fmtNum(metric.heatAvg,3)}</b></span><span>Najlepszy wynik <b>${fmtScore(metric.best)}</b></span><span>Ostatnie 5 <b>${esc(last5)}</b></span></div>`;
   box.classList.remove('hidden');box.querySelector('[data-clear-track-history]').onclick=()=>{$('track').value='';applyFilters();persistHistoryContext()};
@@ -536,17 +581,16 @@ function openTrackHistory(track){
   applyFilters();persistHistoryContext();scrollTo({top:$('playerNav').offsetTop||0,behavior:'auto'});
 }
 
-const _cardV4StageA=cardV4;
-cardV4=function(y,r,i){return resultDetails(y,r,i,_cardV4StageA(y,r,i))};
-try { if(localStorage.getItem('wz-results')==='full') $('resultMode').value='full'; } catch {}
+try {
+  const mode=localStorage.getItem('wz-results');
+  if(['compact','dense','full'].includes(mode)) $('resultMode').value=mode;
+} catch {}
 $('resultMode').onchange=()=>{
   const mode=$('resultMode').value;
-  document.querySelectorAll('.resultLine').forEach(line=>line.open=mode==='full');
+  renderResults();
   try {localStorage.setItem('wz-results',mode)} catch {}
+  persistHistoryContext();
 };
-const _renderResultsStageA=renderResults;
-renderResults=function(){_renderResultsStageA();$('results').querySelectorAll('[data-track-history]').forEach(button=>button.onclick=event=>{event.stopPropagation();openTrackHistory(button.dataset.trackHistory)})};
-
 renderFormChart=function(records){
   const box=$('formChart'),status=$('formChartValue');if(!box)return;
    formPeriod(records);const all=CORE.formSeries(records,formChartLimit,formChartMetric),available=all.filter(item=>item.value!==null).map(item=>({...item,label:[item.date?fmtDate(item.date):item.record.season,item.track,item.competition,item.round,`${item.record.points||'—'} pkt`,item.record.heats?`biegi (${CORE.parseHeats(item.record.heats).rides}): ${item.record.heats}`:'',item.heatAverage===null?'':`śr. biegowa bez bonusów ${fmtNum(item.heatAverage,3)}`].filter(Boolean).join(' • ')}));
@@ -571,24 +615,29 @@ const _applyFiltersStageA=applyFilters;
 applyFilters=function(){_applyFiltersStageA();renderTrackHistorySummary()};
 
 const _currentRouteStageA=currentRoute;
-currentRoute=function(){const route=_currentRouteStageA();return route.view==='player'?{...route,leagueFamily:activeLeagueFamily}:route};
+currentRoute=function(){const route=_currentRouteStageA();return route.view==='player'?{...route,leagueFamily:activeLeagueFamily,
+    ...controlValues(scopeFields),within:$('within').value,profileSort:sortMode,
+    formMetric:formChartMetric,formLimit:formChartLimit}:route};
 const _applyRouteStageA=applyRoute;
-applyRoute=async function(route,context=null){activeLeagueFamily='';await _applyRouteStageA(route,context);const next=CORE.normalizeRoute(route);if(next.view==='player'&&currentPid!==null){activeLeagueFamily=next.leagueFamily||'';applyFilters();
+applyRoute=async function(route,context=null){
+  await _applyRouteStageA(route,context);
+  if(route.view!=='player'||currentPid===null)return;
+  rememberProfile(currentRoute());
   if(context){
-    shown=Math.max(60,Number(context.shown)||60);
-    renderResults();
-    const expanded=new Set(context.openRows||[]);
-    document.querySelectorAll('.resultLine').forEach((line,i)=>{line.open=expanded.has(i)});
+    if(context.shown>60){shown=Math.min(filtered.length,context.shown);renderResults()}
+    if(context.openRows){
+      const expanded=new Set(context.openRows);
+      document.querySelectorAll('#results .resultLine').forEach((line,i)=>{line.open=expanded.has(i)});
+    }
     await restoreScroll(context.scrollY);
-  }}};
+  }
+};
 
-const _selectPlayerStageA=selectPlayer;
-selectPlayer=function(pid){activeLeagueFamily='';return _selectPlayerStageA(pid)};
 const _hidePlayerStageA=hidePlayerV44;
 hidePlayerV44=function(){_hidePlayerStageA();$('trackHistorySummary').classList.add('hidden')};
 
-$('formChartRange').querySelectorAll('[data-form-limit]').forEach(button=>button.onclick=()=>{formChartLimit=button.dataset.formLimit;renderFormChart(metricRecords(filtered))});
-$('formChartToggle').querySelectorAll('[data-form-metric]').forEach(button=>button.onclick=()=>{formChartMetric=button.dataset.formMetric;renderFormChart(metricRecords(filtered))});
+$('formChartRange').querySelectorAll('[data-form-limit]').forEach(button=>button.onclick=()=>{formChartLimit=button.dataset.formLimit;renderFormChart(metricRecords(filtered));persistHistoryContext()});
+$('formChartToggle').querySelectorAll('[data-form-metric]').forEach(button=>button.onclick=()=>{formChartMetric=button.dataset.formMetric;renderFormChart(metricRecords(filtered));persistHistoryContext()});
 $('league').addEventListener('change',()=>{if(!activeLeagueFamily)return;activeLeagueFamily='';applyFilters();persistHistoryContext()});$('comp').addEventListener('change',()=>{if(!activeLeagueFamily||!$('comp').value)return;activeLeagueFamily='';applyFilters();persistHistoryContext()});
 $('clearFilters').onclick=clearProfileFiltersV45;$('statsClear').onclick=clearProfileFiltersV45;
 
@@ -709,7 +758,7 @@ function exportDataQualityCSV(){
 
 const _hideMainViewsDataQuality=hideMainViews;hideMainViews=function(){hideDataQuality();return _hideMainViewsDataQuality()};
 const _goHomeDataQuality=goHome;goHome=function(){if(!routeApplying)persistHistoryContext();hideDataQuality();return _goHomeDataQuality()};
-const _selectPlayerDataQuality=selectPlayer;selectPlayer=function(pid){if(!routeApplying)persistHistoryContext();hideDataQuality();return _selectPlayerDataQuality(pid)};
+const _selectPlayerDataQuality=selectPlayer;selectPlayer=function(pid,state){if(!routeApplying)persistHistoryContext();hideDataQuality();return _selectPlayerDataQuality(pid,state)};
 const _openEventsDataQuality=openEvents;openEvents=function(){if(!routeApplying)persistHistoryContext();hideDataQuality();return _openEventsDataQuality()};
 const _openCompareDataQuality=openCompare;openCompare=function(prefillPid=null){if(!routeApplying)persistHistoryContext();hideDataQuality();return _openCompareDataQuality(prefillPid)};
 
@@ -734,10 +783,16 @@ function syncProfilePresentation(){
   const copy=(source,target)=>{if($(source)&&$(target))$(target).textContent=$(source).textContent};
   copy('statCount','profileStatStarts');copy('statAvg','profileStatAvg');copy('statHeatAvg','profileStatHeatAvg');copy('statBest','profileStatBest');
   const chips=[];
-  const add=(label,value,id)=>{if(value)chips.push({id,text:`${label}: ${value}`})};
+  const add=(label,value,id)=>{
+    if(!value)return;
+    const missing=$(id)?.selectedOptions?.[0]?.textContent.includes('brak dopasowania') ||
+      id==='family' && !CORE.leagueQuickFilters(profileRows).some(f=>f.id===activeLeagueFamily);
+    chips.push({id,text:`${label}: ${value}${missing?' · brak dopasowania':''}`});
+  };
+  scopeChips(add);
   add('Sezon',$('season')?.value,'season');add('Liga',$('league')?.value,'league');add('Rozgrywki',$('comp')?.value,'comp');add('Tor',$('track')?.value,'track');
   if(activeLeagueFamily)add('Liga',CORE.leagueQuickFilters(metricRecords(currentAll)).find(item=>item.id===activeLeagueFamily)?.label||activeLeagueFamily,'family');
-  if(advancedTrackSelection.size)add(advancedTrackMode==='exclude'?'Bez torów':'Tory',advancedTrackSelection.size.toLocaleString('pl-PL'),'tracks');
+  if(advancedTrackSelection.size)add(advancedTrackMode==='exclude'?'Bez torów':'Tory',advancedTrackSelection.size.toLocaleString('pl-PL')+(missingTracks.size?' · brak dopasowania dla '+missingTracks.size:''),'tracks');
   if($('thresholdPlace')?.value)add('Miejsce',$('thresholdPlace').value==='HOME'?'Dom':'Wyjazd','thresholdPlace');
   if(+$('thresholdLast')?.value)add('Zakres',`ostatnie ${$('thresholdLast').value}`,'thresholdLast');
   if($('within')?.value.trim())add('Szukaj',`„${$('within').value.trim()}”`,'within');
@@ -758,6 +813,7 @@ for(const id of ['season','league','comp','track','within','thresholdPlace','thr
 const syncCompareFilters=setupFacets('compare',['cmpSeason','cmpLeague','cmpComp','cmpTrack'],'cmpClear');
 const syncEventFilters=setupFacets('event',['eventSeason','eventType','eventLeague','eventTrack','eventComp'],'eventClear');
 setupControls();
+setupProfile();
 setupReviews();
 watchNavigation();
 startup();
