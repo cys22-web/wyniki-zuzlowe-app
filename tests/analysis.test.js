@@ -57,3 +57,18 @@ test("ties use display precision, unknown values cannot win", () => {
   );
   assert.equal(items[1].place, undefined);
 });
+test("two team result respects direction, missing and multi-team stay unclassified", () => {
+  const e = { type: "team", home: "A", away: "B" };
+  assert.deepEqual(stats.matchResult(e, "B", "41:49"), {
+    home: false,
+    for: 49,
+    against: 41,
+  });
+  assert.equal(
+    stats.matchResult({ ...e, multiTeam: true }, "A", "41:49"),
+    null,
+  );
+  assert.equal(stats.matchResult(e, "A", "41:49*"), null);
+  assert.equal(stats.matchResult(e, "C", "41:49"), null);
+  assert.equal(stats.matchResult(e, "A", ""), null);
+});

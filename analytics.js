@@ -180,7 +180,29 @@
           : i + 1;
     return ordered;
   }
+  function matchResult(ev, name, score) {
+    if (
+      ev.type !== "team" ||
+      ev.multiTeam ||
+      !ev.home ||
+      !ev.away ||
+      ev.home === ev.away ||
+      ![ev.home, ev.away].includes(name)
+    )
+      return null;
+    const m = String(score).match(
+      /^\s*(\d+(?:[.,]\d+)?)\s*[-:–]\s*(\d+(?:[.,]\d+)?)\s*$/,
+    );
+    if (!m) return null;
+    const home = ev.home === name;
+    return {
+      home,
+      for: Number(m[home ? 1 : 2].replace(",", ".")),
+      against: Number(m[home ? 2 : 1].replace(",", ".")),
+    };
+  }
   const api = {
+    matchResult,
     age,
     ranking,
     country,
