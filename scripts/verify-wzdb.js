@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const zlib = require("node:zlib");
 const core = require("../app-core.js");
+const { verifyCapacityGroups, verifyCapacityPartition } = require("./verify-capacities.js");
 
 const [wzdbArgument, versionArgument] = process.argv.slice(2);
 if (!wzdbArgument || !versionArgument) {
@@ -166,6 +167,7 @@ for (const [season, refs] of Object.entries(database.events || {})) {
     };
   });
   const logical = core.mergeAdjacentEvents(physical);
+  verifyCapacityPartition(physical, logical, rows.length);
   logicalEventCount += logical.length;
   for (const event of logical) {
     if (event.multiTeam) {
@@ -292,6 +294,7 @@ for (const [season, refs] of Object.entries(database.events || {})) {
         }
         capacityBoundaryGroups2026.push({
           date: first.eventDate,
+          league: first.league,
           track: first.track,
           competition: first.competition,
           round: first.round,
@@ -336,10 +339,7 @@ for (const fixture of knownFragmentedIndividualFixtures2026) {
   assert.equal(matches.length, 1, `Known fragmented individual fixture is missing or duplicated: ${fixture.track} ${fixture.date}`);
   assert.deepEqual(matches[0], fixture, `Known fragmented individual fixture regressed: ${fixture.track} ${fixture.date}`);
 }
-// The December snapshot adds youth and other mixed-capacity meetings.
-// Retain the previous expectation for other inputs and check every boundary above.
-const expectedCapacityGroups = actualHash === "afe4d33b9a64361db06bfbfd90f7953256fe621cd7838eb9676122da81018586" ? 25 : 10;
-assert.equal(capacityBoundaryGroups2026.length, expectedCapacityGroups, "Unexpected number of mixed-capacity groups in 2026");
+verifyCapacityGroups(capacityBoundaryGroups2026, actualHash);
 assert.equal(hallstavikDivisionOneCount, 1, "Hallstavik Division 1 should be one logical event");
 assert.equal(hallstavikDivisionOne.count, 13, "Hallstavik event does not contain all 13 riders");
 assert.equal(hallstavikDivisionOne.fragmentCount, 4, "Hallstavik event did not merge four fragments");
@@ -357,22 +357,6 @@ assert.deepEqual(alburyRounds.map((event) => ({
   { round: "1 runda", date: "2026-01-03", participants: 17, fragments: 1 },
   { round: "2 runda", date: "2026-01-04", participants: 17, fragments: 4 },
 ]);
-const landshutBayernCup = capacityBoundaryGroups2026.find((event) =>
-  event.track === "Landshut" && event.competition === "ADAC Bayern Cup"
-);
-const stralsundLigaNord = capacityBoundaryGroups2026.find((event) =>
-  event.track === "Stralsund" && event.competition === "Liga Nord"
-);
-assert.deepEqual(
-  { physicalEvents: landshutBayernCup?.physicalEvents, logicalEvents: landshutBayernCup?.logicalEvents },
-  { physicalEvents: 15, logicalEvents: 15 },
-  "Landshut ADAC Bayern Cup capacity boundaries regressed"
-);
-assert.deepEqual(
-  { physicalEvents: stralsundLigaNord?.physicalEvents, logicalEvents: stralsundLigaNord?.logicalEvents },
-  { physicalEvents: 13, logicalEvents: 12 },
-  "Stralsund Liga Nord capacity boundaries regressed"
-);
 assert.ok(zarnovicaZlataPrilba, "Zlata Prilba Žarnovica logical event is missing");
 assert.equal(zarnovicaPhysicalFragments.length, 10, "Zlata Prilba should retain ten physical fragments");
 assert.equal(zarnovicaZlataPrilba.count, 20, "Zlata Prilba should contain all 20 riders");

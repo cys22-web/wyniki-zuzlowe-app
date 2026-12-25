@@ -5324,3 +5324,43 @@ body .profileHighlights > div:first-child {
     flex-basis: 100%;
   }
 }
+
+/* 6.0.1 */
+:root {color-scheme:light}
+[data-theme=dark]{color-scheme:dark}
+body :is(input,select,textarea,.filterToggle,.cmpPicker input,.sortSelect,.sheet,.chartPanel,.eventCard,.eventFilters,.compareFilters,.commonEvent,.resultLine,.dataQualityState,.progress>div){
+ background:var(--surface);color:var(--text);border-color:var(--line)
+}
+body :is(.eventScore,.scorePill,.resultLine summary b){font-variant-numeric:tabular-nums}
+body :is(.eventMeta,.eventKind,.resultLine small,.filters label,.eventFilter>label,.cmpFilter>label){font-size:.8125rem;line-height:1.35;color:var(--muted)}
+body .eventCard{padding:12px 16px}
+body .eventCard h3{line-height:1.25;margin:3px 0}
+body .eventFoot{margin-top:7px}
+body .resultLine summary{gap:8px;align-items:center}
+body .resultLine summary span{min-width:0;overflow-wrap:anywhere}
+body .resultLine summary{grid-template-columns:minmax(0,1fr) minmax(0,44%) 12px}
+body .resultLine summary span:last-child{text-align:right}
+body .eventKind{border:none;background:none;white-space:normal}
+body .resultLine summary span:last-child b{color:var(--primary);font-size:1.05rem}
+#cmpShared{margin:12px 0}
+#cmpShared summary,details>summary{cursor:pointer;padding:9px 0}
+body :focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+[data-theme=dark] :is(.chartBox,.chartHeading,.cmpOverall,.eventCard,.cmpResultColumn,.filterActions,.eventTeams,.sheet,.thumbFilters,.teamGrid section,.eventTeam,.thresholdControls,.playerNav,.resultLine summary,.cmpName,.dataQualityStatus,.dqIssue,.quickAction,.participant,.cmpTableRow,.commonEvent,.commonSummary,.analyticsTitle,.suggest,.suggestItem,.search,.searchWrap,.filterToggle,.miniBtn,.sortSelect,.chartPanel,.eventDetailHero,.progress,.modal .sheet,.panel,.filters,.eventFilters,.cmpFilter,.compareFilters,.backBtn,.iconBtn,.profileHighlights,.profileHead,.favBtn,.segmented,.segmented button:not(.active)){
+ background-color:var(--surface);color:var(--text);border-color:var(--line)
+}
+[data-theme=dark] :is(.ride,.eventKind,.eventYear,.profileHighlights>div,.stat,.cmpTableHead){background:var(--surface-soft);color:var(--text)}
+[data-theme=dark] .ride.p3{color:#69e9ae}
+[data-theme=dark] .ride.p2{color:#93c5fd}
+[data-theme=dark] .ride.p1{color:#ffc579}
+[data-theme=dark] :is(.ride.d,.ride.w,.ride.u,.ride.t){color:#ffa3a3}
+[data-theme=dark] :is(.toast,.primary,.active:not(.chartPoint)){background:var(--action);color:white}
+@media(min-width:900px){
+ body .app{max-width:1480px;width:96%;padding:12px 16px}
+ body .panel{padding:15px;margin-bottom:12px}
+ body :is(.filters,.eventFilters,.compareFilters){gap:10px;align-items:end}
+ body :is(.filters,.eventFilters,.compareFilters) :is(select,input){height:40px;min-height:40px;padding-block:6px;font-size:14px}
+ body :is(.filterActions,.thumbFilters,.activeFilterChips,.profileHighlights){margin-block:6px;gap:8px}
+ body .profileHighlights>div{padding:8px 12px}
+ #eventList,#latestEvents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #eventList .eventCard,#latestEvents .eventCard{margin:0}
+}

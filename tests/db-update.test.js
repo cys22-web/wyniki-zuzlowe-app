@@ -237,3 +237,9 @@ test("birth date includes exact age and invalid dates remain unchanged", () => {
   assert.equal(update.formatBirthDateWithAge("2010-02-31", today), "2010-02-31");
   assert.equal(update.formatBirthDateWithAge("2010", today), "2010");
 });
+
+test("missing Web Crypto prevents activation of an unchecked download", async()=>{
+  await assert.rejects(update.downloadDatabase(version,{cryptoImpl:null,
+    fetchImpl:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)})
+  }), /SHA-256/);
+});

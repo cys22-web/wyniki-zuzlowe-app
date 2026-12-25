@@ -5,6 +5,19 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
+  // Filter spelling only. Never use this for identities, classes or event keys.
+  function filterLabel(value) {
+    return String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+  }
+  function filterLabels(values) {
+    const labels = new Map();
+    for (const value of values) {
+      const key = filterLabel(value);
+      if (key && !labels.has(key)) labels.set(key, value);
+    }
+    return [...labels.values()];
+  }
+
   function normalize(value) {
     return String(value || "")
       .normalize("NFD")
@@ -354,9 +367,9 @@
     let result = (events || []).filter((event) => {
       if (filters.season && String(event?.season) !== String(filters.season)) return false;
       if (filters.type && eventType(event) !== filters.type) return false;
-      if (filters.league && event?.league !== filters.league) return false;
+      if (filters.league && filterLabel(event?.league) !== filterLabel(filters.league)) return false;
       if (filters.track && canonicalTrackKey(event?.track) !== canonicalTrackKey(filters.track)) return false;
-      if (filters.competition && event?.competition !== filters.competition) return false;
+      if (filters.competition && filterLabel(event?.competition) !== filterLabel(filters.competition)) return false;
       if (team && !(event?.teamKeys || []).some((value) => canonicalTeamKey(value) === team)) return false;
       if (search && !normalize(event?.searchText || "").includes(search)) return false;
       return true;
@@ -384,9 +397,10 @@
 
   function eventFilterFacets(events, filters = {}, limit = 7) {
     const withoutLeague = { ...filters, league: "", sort: "newest" };
+    const labels = new Map(filterLabels(events.map(e => e?.league)).map(x => [filterLabel(x),x]));
     const counts = new Map();
     for (const event of filterEvents(events, withoutLeague)) {
-      const league = String(event?.league || "").trim();
+      const league = labels.get(filterLabel(event?.league));
       if (league) counts.set(league, (counts.get(league) || 0) + 1);
     }
     const leagues = [...counts]
@@ -649,9 +663,9 @@
     const trackMode = filters.trackMode === "exclude" ? "exclude" : "include";
     return (records || []).filter((record) => {
       if (filters.season && String(record.season) !== String(filters.season)) return false;
-      if (filters.league && record.league !== filters.league) return false;
+      if (filters.league && filterLabel(record.league) !== filterLabel(filters.league)) return false;
       if (filters.leagueFamily && !leagueQuickFilterMatches(record, filters.leagueFamily)) return false;
-      if (filters.competition && record.competition !== filters.competition) return false;
+      if (filters.competition && filterLabel(record.competition) !== filterLabel(filters.competition)) return false;
       if (filters.track && canonicalTrackKey(record.track) !== canonicalTrackKey(filters.track)) return false;
       if (selectedTracks.size) {
         const selected = selectedTracks.has(canonicalTrackKey(record.track));
@@ -688,7 +702,7 @@
         .filter(Boolean);
       result[field] = field === "track"
         ? canonicalDisplayValues(values, "track")
-        : [...new Set(values)].sort((a, b) => field === "season"
+        : filterLabels(values).sort((a, b) => field === "season"
           ? Number(b) - Number(a)
           : a.localeCompare(b, "pl"));
     }
@@ -1445,6 +1459,7 @@
     eventType,
     formatEventUrl,
     formatPlayerUrl,
+    filterLabel, filterLabels,
     filterRecords,
     filterEvents,
     findAliasCandidates,
