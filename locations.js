@@ -1,8 +1,9 @@
 // Wybrane miejscowości GeoNames (CC BY 4.0), identyfikatory geonameid. Etykiety AU zawierają kod pocztowy.
+// Identyfikatory WZ oznaczają przypisania potwierdzone w projekcie.
 // Źródła, ograniczenia i zasady dopasowania w METODYKA.md.
 (function (root, core) {
   "use strict";
-  const version = "geo-3";
+  const version = "geo-4";
   const locations = {
     Polska: {
       Rędziny: 3087256,
@@ -58,6 +59,7 @@
       Žarnovica: 3056589,
     },
     "Wielka Brytania": {
+      Thurrock: "WZ-GB-Thurrock",
       Middlesbrough: 2642607,
       Highbridge: 2646977,
       Skegness: 2637762,
@@ -146,6 +148,7 @@
       Göteborg: 2711537,
     },
     Dania: {
+      Fjelsted: "WZ-DK-Fjelsted",
       Holstebro: 2620046,
       Skærbæk: 2613539,
       Horsens: 2619771,
@@ -171,6 +174,9 @@
       København: 2618425,
     },
     Niemcy: {
+      Wolfslake: "WZ-DE-Wolfslake",
+      Moorwinkelsdamm: "WZ-DE-Moorwinkelsdamm",
+      Dohren: "WZ-DE-Dohren",
       Meißen: 2872155,
       Berghaupten: 2950492,
       Parchim: 2855441,
@@ -239,6 +245,7 @@
       Lendava: 3196681,
     },
     Włochy: {
+      Terenzano: "WZ-IT-Terenzano",
       "Giavera del Montello": 3176129,
       Lonigo: 3174587,
       "Badia Calavena": 3182581,
@@ -273,6 +280,7 @@
       Zolder: 2783197,
     },
     Francja: {
+      "Lamothe-Landerron": "WZ-FR-Lamothe-Landerron",
       Mâcon: 2996882,
       "Miramont-de-Guyenne": 2993753,
       Bellocq: 3033614,
@@ -295,6 +303,7 @@
       Kouvola: 650859,
     },
     Norwegia: {
+      Elgane: "WZ-NO-Elgane",
       Skien: 3139075,
       Hommersåk: 3227582,
       Oslo: 3143244,
@@ -372,6 +381,8 @@
       "Palmerston North": 2185018,
     },
     USA: {
+      Auburn: "WZ-US-Auburn",
+      "City of Industry": "WZ-US-City-of-Industry",
       Owego: 5130273,
       "Rancho Cordova": 5385941,
       "Costa Mesa": 5339840,
@@ -410,6 +421,7 @@
   const key = core.canonicalTrackKey;
   const aliases = new Map(
     Object.entries({
+      Moorwinkelsdam: "Moorwinkelsdamm",
       Berwick: "Berwick-upon-Tweed",
       Gorzów: "Gorzów Wielkopolski",
       Norrkoeping: "Norrköping",

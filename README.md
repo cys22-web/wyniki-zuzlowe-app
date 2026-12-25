@@ -26,7 +26,7 @@ Kontrola aplikacji działa bez pobierania bazy. Żadne z tych poleceń nie publi
 
 Na stronie głównej otwórz **Rankingi**, a w **Klasyfikacji** wybierz **Najwięcej zawodów**, **Najwięcej różnych torów** lub **Najwięcej różnych krajów**. Domyślnie zobaczysz najnowszy sezon dostępny w bazie. Możesz wybrać rok, zakres lat z obiema granicami lub całą karierę. Zmiana miary pozostawia ten sam okres. Filtr „Ostatni start od” służy do wyboru zawodników i zachowuje ich wcześniejsze występy z wybranego okresu.
 
-W rankingu **Zawody** jedna osoba otrzymuje jeden udział w logicznym wydarzeniu również przy wielu wpisach. **Starty** w dotychczasowym zestawieniu liczą wiersze. Wybierz liczbę, także zero, aby sprawdzić zawody, wykaz torów, kraje i braki. Brak lokalizacji nie usuwa udziału. Liczymy tylko rozpoznane miejsca w całym okresie. Kraj w nowej kolumnie pochodzi z lokalnego słownika miejscowości GeoNames. Dotychczasowy filtr kraju rozgrywek opiera się na etykiecie w źródle. [Szczegóły metody, źródła i ograniczenia](METODYKA.md).
+W rankingu **Zawody** jedna osoba otrzymuje jeden udział w logicznym wydarzeniu również przy wielu wpisach. **Starty** w dotychczasowym zestawieniu liczą wiersze. Wybierz liczbę, także zero, aby sprawdzić zawody, wykaz torów, kraje i braki. Brak lokalizacji nie usuwa udziału. Liczymy tylko rozpoznane miejsca w całym okresie. Kraj w nowej kolumnie pochodzi z lokalnego słownika miejscowości i torów. Dotychczasowy filtr kraju rozgrywek opiera się na etykiecie w źródle. [Szczegóły metody, źródła i ograniczenia](METODYKA.md).
 
 Z listy przejdziesz do zawodów lub profilu. Przycisk **Wróć do zestawienia** przywraca aktualny widok. Aby porównać dwie osoby, wybierz pierwszą i naciśnij **Porównaj** przy drugiej. Przycisk **Pokaż więcej** odsłania kolejnych 60 pozycji.
 
@@ -36,20 +36,22 @@ W 6.5.3 uzupełniono słownik krajów o Berwick, Gillman oraz inne miejscowości
 
 W 6.5.4 dla Ipswich i Newcastle ranking odróżnia tory brytyjskie (GBR) i australijskie (AUS) na podstawie oznaczenia w nazwie toru lub danych zawodów. Gdy brakuje rozstrzygających danych lub występuje konflikt, udział zostaje w grupie braków. Oryginalny filtr toru nadal korzysta z nazwy źródłowej.
 
-## Weryfikacja i powrót z 6.5.4
+W 6.5.5 uzupełniono kraje dziesięciu torów na podstawie potwierdzonych przypisań. Ranking łączy warianty Moorwinkelsdam i Moorwinkelsdamm oraz Lamothe Landerron i Lamothe-Landerron. Każde zawody nadal widać pod oryginalną nazwą z WZDB.
+
+## Weryfikacja i powrót z 6.5.5
 
 W katalogu źródłowym uruchom poniższe polecenia. Testy przeglądarkowe są osobne, wymagają Pythona 3.12 z Playwright i Chromium w /usr/bin/chromium. Generują dane testowe w pamięci, uruchamiają własny serwer na localhost i stosują tymczasowe profile. Próba aktualizacji korzysta z osobnego katalogu poprzedniego wydania.
 
 ```sh
 npm run check
 node --test tests/activity.test.js tests/compare-inputs-regression.test.js
-git worktree add --detach ../wz-653 f3bf7b1
-python scripts/check-activity.py views ../zrzuty-654
-python scripts/check-activity.py upgrade ../zrzuty-654 ../wz-653
-python scripts/check-activity.py bench ../zrzuty-654
+git worktree add --detach ../wz-654 a5ea0fc
+python scripts/check-activity.py views ../zrzuty-655
+python scripts/check-activity.py upgrade ../zrzuty-655 ../wz-654
+python scripts/check-activity.py bench ../zrzuty-655
 ```
 
-Aby cofnąć lokalną aktualizację, uruchom serwer z katalogu 6.5.3 pod tym samym adresem i portem. Otwórz aplikację online i poczekaj na wymianę powłoki. Sprawdź wersję i ulubionych. Nie usuwaj danych witryny ani IndexedDB. Nie ma migracji formatu bazy lub zapisów użytkownika. Osobny adres albo profil przeglądarki ma osobny magazyn danych.
+Aby cofnąć lokalną aktualizację, uruchom serwer z katalogu 6.5.4 pod tym samym adresem i portem. Otwórz aplikację online i poczekaj na wymianę powłoki. Sprawdź wersję i ulubionych. Nie usuwaj danych witryny ani IndexedDB. Nie ma migracji formatu bazy lub zapisów użytkownika. Osobny adres albo profil przeglądarki ma osobny magazyn danych.
 
 ## Profil zawodnika od 6.5.1
 

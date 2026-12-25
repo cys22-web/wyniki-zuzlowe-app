@@ -101,3 +101,8 @@ Zaliczone testy Node.js (164), walidacja WZDB oraz scenariusz Chromium. Pomiar p
 - Słownik geo-3 rozróżnia tory w Wielkiej Brytanii i Australii. Obsługuje też wariant Ipswich (AUS). Bez jednoznacznego wskazania zachowuje brak dopasowania.
 - W kopii WZDB z 16.12.2026 dopasowano 504 zawody i 7008 udziałów. Pokrycie krajów wzrosło z 92,74% do 94,91%. Pozostało 125 nazw i dwa oznaczenia braków.
 - Oryginalne dane, filtry źródłowe i format WZDB pozostały bez zmian.
+
+## 6.5.5 · Kraje dziesięciu torów
+
+- Słownik geo-4 uwzględnia 10 potwierdzonych torów w siedmiu krajach. Dwanaście zapisów z WZDB obejmuje po dwie pisownie Moorwinkelsdamm oraz Lamothe-Landerron.
+- W kopii WZDB z 16.12.2026 przypisano kraj do kolejnych 887 zawodów i 10 936 udziałów. Pokrycie wzrosło z 94,91% do 98,31%. Pozostało 113 nazw i dwa oznaczenia braku nazwy.

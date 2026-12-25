@@ -386,3 +386,46 @@ test("dokładna identyfikacja sparingów i miniżużla w Wielkiej Brytanii", () 
   assert.equal(country("Ipswich", "Miniżużel", "", "Youth Championship"), "");
   assert.equal(country("Ipswich", "International", "Ipswich Witches"), "");
 });
+
+test("potwierdzone kraje torów obejmują także zawody międzynarodowe i miniżużel", () => {
+  const venues = {
+    Fjelsted: "Dania",
+    Thurrock: "Wielka Brytania",
+    Terenzano: "Włochy",
+    Auburn: "USA",
+    "City of Industry": "USA",
+    Wolfslake: "Niemcy",
+    Moorwinkelsdam: "Niemcy",
+    Moorwinkelsdamm: "Niemcy",
+    Dohren: "Niemcy",
+    Elgane: "Norwegia",
+    "Lamothe Landerron": "Francja",
+    "Lamothe-Landerron": "Francja",
+  };
+  for (const [track, country] of Object.entries(venues)) {
+    for (const league of ["International", "Miniżużel", "Sparing"]) {
+      for (const season of [2010, 2026])
+        assert.equal(L.resolve({ track, season, league }).country, country, track);
+      for (const season of [2009, 2027])
+        assert.equal(L.resolve({ track, season, league }).country, "", track);
+    }
+  }
+  assert.equal(L.resolve({ track: "Industry Hills", season: 2026, league: "USA" }).country, "");
+});
+
+test("dwa warianty nazwy toru dają jeden tor i zachowują wszystkie zawody", () => {
+  const { db, index, add } = make();
+  for (const track of [
+    "Moorwinkelsdam", "Moorwinkelsdamm", "Lamothe Landerron", "Lamothe-Landerron",
+    "Auburn", "City of Industry",
+  ]) add(track);
+  const original = structuredClone(index);
+  const { rows, unknownCountry } = A.aggregate(db, index);
+  assert.deepEqual(totals(rows[0]), [6, 4, 3]);
+  assert.equal(unknownCountry, 0);
+  assert.deepEqual(index, original);
+  assert.deepEqual(
+    Object.fromEntries(A.groups(rows[0], "tracks").map(g => [g.label, g.items.length])),
+    { Moorwinkelsdamm: 2, "Lamothe-Landerron": 2, Auburn: 1, "City of Industry": 1 },
+  );
+});
