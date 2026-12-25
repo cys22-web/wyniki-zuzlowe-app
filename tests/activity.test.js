@@ -410,7 +410,7 @@ test("potwierdzone kraje torów obejmują także zawody międzynarodowe i miniż
         assert.equal(L.resolve({ track, season, league }).country, "", track);
     }
   }
-  assert.equal(L.resolve({ track: "Industry Hills", season: 2026, league: "USA" }).country, "");
+  assert.equal(L.resolve({ track: "Industry Hills West", season: 2026, league: "USA" }).country, "");
 });
 
 test("dwa warianty nazwy toru dają jeden tor i zachowują wszystkie zawody", () => {
@@ -560,4 +560,72 @@ test("Queensland, Kent i Niska zachowują własne nazwy po przypisaniu kraju", (
     for (const season of [2009, 2027])
       assert.equal(L.resolve({ track, season }).country, "");
   }
+});
+
+test("geo-8 · wszystkie 59 potwierdzonych nazw ma kraj w sezonach 2010–2026", () => {
+  const cases = {
+    Argentyna: ["Carlos Caseres", "Daireux", "Huanguelen"],
+    Australia: ["Ayr", "Broadford", "Collie", "Kalgoorlie", "Maryborough", "Pinjar Park"],
+    Austria: ["Eggendorf"],
+    Bułgaria: ["Szumen", "Targowiszcze"],
+    Czechy: ["Chabarowice", "Kostenice"],
+    Dania: ["Kronjylland", "Skovby"],
+    Estonia: ["Kohtla Nymme", "Kothla Nomme"],
+    Finlandia: ["Happajaervi", "Heinola"],
+    Francja: ["Mozires", "Saint-Colomb de Lauzun"],
+    Holandia: ["Kuinre", "Lelystad", "Westeremden"],
+    Kanada: ["Welland"],
+    Niemcy: ["Albersdorf", "Bad Zwischenahn", "Chemnitz", "Cloppenburgu", "Haunstetten", "Jonsdorf", "Malchow", "Muhldorfie", "Nandlstad", "Neuenhasslau"],
+    Norwegia: ["Grenland"],
+    "Nowa Zelandia": ["Gisborne", "Ruapuna", "Waikaraka"],
+    RPA: ["Johannesburg", "Rustenburg"],
+    Rosja: ["Krasnokamsk", "Oktiabrskij"],
+    Rumunia: ["Sybin"],
+    Szwecja: ["Axvall", "Jarfalla"],
+    USA: ["Bishop", "Cuddebackville", "Dacono", "Industry Hills", "Las Vegas", "Prairie City", "Ridgecrest", "Shelbyville"],
+    Ukraina: ["Czerwonogród", "Szeptycki"],
+    "Wielka Brytania": ["Datford", "Winchester"],
+  };
+  assert.equal(Object.values(cases).flat().length, 59);
+  for (const [country, tracks] of Object.entries(cases)) {
+    for (const track of tracks) {
+      for (const season of [2009, 2010, 2026, 2027]) {
+        const venue = L.resolve({ track, season, league: "International" });
+        assert.equal(venue.country, season >= 2010 && season <= 2026 ? country : "", track);
+      }
+    }
+  }
+});
+
+test("geo-8 · warianty nazw istniejących torów dają wspólne pozycje", () => {
+  for (const [variant, canonical] of [
+    ["Carlos Caseres", "Carlos Casares"],
+    ["Chabarowice", "Chabařovice"],
+    ["Cloppenburgu", "Cloppenburg"],
+    ["Czerwonogród", "Chervonohrad"],
+    ["Daireux", "Daireaux"],
+    ["Happajaervi", "Haapajärvi"],
+    ["Kohtla Nymme", "Kohtla-Nõmme"],
+    ["Kothla Nomme", "Kohtla-Nõmme"],
+    ["Mozires", "Morizès"],
+    ["Muhldorfie", "Mühldorf"],
+    ["Oktiabrskij", "Oktyabrsky"],
+    ["Sybin", "Sibiu"],
+    ["Szeptycki", "Chervonohrad"],
+    ["Szumen", "Shumen"],
+    ["Targowiszcze", "Targovishte"],
+  ]) {
+    const resolve = track => L.resolve({ track, season: 2026 });
+    assert.deepEqual(resolve(variant), resolve(canonical), variant);
+  }
+});
+
+test("brak nazwy toru nie podnosi liczby torów ani krajów i zachowuje udział", () => {
+  const { db, index, add } = make();
+  for (const track of ["?", "#N/A", " #n/a ", "N/A"]) add(track);
+  const { rows, unknownTrack, unknownCountry } = A.aggregate(db, index);
+  assert.deepEqual(totals(rows[0]), [4, 0, 0]);
+  assert.equal(unknownTrack, 4);
+  assert.equal(unknownCountry, 4);
+  assert.equal(A.groups(rows[0], "tracks")[0].items.length, 4);
 });

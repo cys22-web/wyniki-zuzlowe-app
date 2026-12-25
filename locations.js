@@ -3,7 +3,7 @@
 // Źródła, ograniczenia i zasady dopasowania w METODYKA.md.
 (function (root, core) {
   "use strict";
-  const version = "geo-7";
+  const version = "geo-8";
   const locations = {
     Polska: {
       Stanowice: "WZ-PL-Stanowice",
@@ -45,6 +45,7 @@
       Tarnów: 757026,
     },
     Czechy: {
+      Kostenice: "WZ-CZ-Kostenice",
       Pardubice: 3068582,
       Slaný: 3065903,
       Kopřivnice: 3073254,
@@ -62,6 +63,8 @@
       Žarnovica: 3056589,
     },
     "Wielka Brytania": {
+      Datford: "WZ-GB-Datford",
+      Winchester: "WZ-GB-Winchester",
       Kent: "WZ-GB-Kent",
       Swingfield: "WZ-GB-Swingfield",
       Thurrock: "WZ-GB-Thurrock",
@@ -115,6 +118,8 @@
       Buxton: 2654141,
     },
     Szwecja: {
+      Axvall: "WZ-SE-Axvall",
+      Jarfalla: "WZ-SE-Jarfalla",
       Lejonen: "WZ-SE-Lejonen",
       Visby: "WZ-SE-Visby",
       Vetlanda: 2663293,
@@ -155,6 +160,8 @@
       Göteborg: 2711537,
     },
     Dania: {
+      Kronjylland: "WZ-DK-Kronjylland",
+      Skovby: "WZ-DK-Skovby",
       Fladbro: "WZ-DK-Fladbro",
       Fjelsted: "WZ-DK-Fjelsted",
       Holstebro: 2620046,
@@ -182,6 +189,14 @@
       København: 2618425,
     },
     Niemcy: {
+      Albersdorf: "WZ-DE-Albersdorf",
+      "Bad Zwischenahn": "WZ-DE-Bad-Zwischenahn",
+      Chemnitz: "WZ-DE-Chemnitz",
+      Haunstetten: "WZ-DE-Haunstetten",
+      Jonsdorf: "WZ-DE-Jonsdorf",
+      Malchow: "WZ-DE-Malchow",
+      Nandlstad: "WZ-DE-Nandlstad",
+      Neuenhasslau: "WZ-DE-Neuenhasslau",
       Niska: "WZ-DE-Niska",
       Mulmshorn: "WZ-DE-Mulmshorn",
       Pfaffenhofen: "WZ-DE-Pfaffenhofen",
@@ -269,6 +284,7 @@
       Verona: 3164527,
     },
     Austria: {
+      Eggendorf: "WZ-AT-Eggendorf",
       Natschbach: "WZ-AT-Natschbach",
       "St. Johann": "WZ-AT-St-Johann",
       Mureck: 2771010,
@@ -276,6 +292,9 @@
       Wien: 2761369,
     },
     Holandia: {
+      Kuinre: "WZ-NL-Kuinre",
+      Lelystad: "WZ-NL-Lelystad",
+      Westeremden: "WZ-NL-Westeremden",
       Balkbrug: "WZ-NL-Balkbrug",
       Stadskanaal: 2746860,
       Loppersum: 2751429,
@@ -300,6 +319,7 @@
       Zolder: 2783197,
     },
     Francja: {
+      "Saint-Colomb de Lauzun": "WZ-FR-Saint-Colomb-de-Lauzun",
       Miramont: "WZ-FR-Miramont",
       "Saint Macaire": "WZ-FR-Saint-Macaire",
       Tayac: "WZ-FR-Tayac",
@@ -312,6 +332,7 @@
       "La Réole": 3006979,
     },
     Finlandia: {
+      Heinola: "WZ-FI-Heinola",
       Kuusankoski: "WZ-FI-Kuusankoski",
       Hyvinkää: 656913,
       Forssa: 659935,
@@ -327,6 +348,7 @@
       Kouvola: 650859,
     },
     Norwegia: {
+      Grenland: "WZ-NO-Grenland",
       Forus: "WZ-NO-Forus",
       Riska: "WZ-NO-Riska",
       Mjosa: "WZ-NO-Mjosa",
@@ -347,6 +369,7 @@
       Rivne: 695594,
     },
     Rosja: {
+      Krasnokamsk: "WZ-RU-Krasnokamsk",
       Ussuryjsk: "WZ-RU-Ussuryjsk",
       Tolyatti: 482283,
       Vladivostok: 2013348,
@@ -362,6 +385,7 @@
       Saransk: 498698,
     },
     Argentyna: {
+      Huanguelen: "WZ-AR-Huanguelen",
       "San Carlos de Bolívar": 3837855,
       Carhué: 3862634,
       "Trenque Lauquen": 3833875,
@@ -374,6 +398,12 @@
       "Santa Rosa": 3835994,
     },
     Australia: {
+      Ayr: "WZ-AU-Ayr",
+      Broadford: "WZ-AU-Broadford",
+      Collie: "WZ-AU-Collie",
+      Kalgoorlie: "WZ-AU-Kalgoorlie",
+      Maryborough: "WZ-AU-Maryborough",
+      "Pinjar Park": "WZ-AU-Pinjar-Park",
       Queensland: "WZ-AU-Queensland",
       "North Brisbane": "WZ-AU-North-Brisbane",
       Brandon: "WZ-AU-Brandon",
@@ -407,6 +437,9 @@
       Perth: 2063523,
     },
     "Nowa Zelandia": {
+      Gisborne: "WZ-NZ-Gisborne",
+      Ruapuna: "WZ-NZ-Ruapuna",
+      Waikaraka: "WZ-NZ-Waikaraka",
       "West Melton": 2179460,
       Kihikihi: 2188853,
       Auckland: 2193733,
@@ -416,6 +449,14 @@
       "Palmerston North": 2185018,
     },
     USA: {
+      Bishop: "WZ-US-Bishop",
+      Cuddebackville: "WZ-US-Cuddebackville",
+      Dacono: "WZ-US-Dacono",
+      "Industry Hills": "WZ-US-Industry-Hills",
+      "Las Vegas": "WZ-US-Las-Vegas",
+      "Prairie City": "WZ-US-Prairie-City",
+      Ridgecrest: "WZ-US-Ridgecrest",
+      Shelbyville: "WZ-US-Shelbyville",
       "Santa Maria": "WZ-US-Santa-Maria",
       Greene: "WZ-US-Greene",
       Tennessee: "WZ-US-Tennessee",
@@ -430,7 +471,12 @@
       Victorville: 5406222,
       Ventura: 5405878,
     },
+    Kanada: {
+      Welland: "WZ-CA-Welland",
+    },
     RPA: {
+      Johannesburg: "WZ-ZA-Johannesburg",
+      Rustenburg: "WZ-ZA-Rustenburg",
       Walkerville: "WZ-ZA-Walkerville",
     },
     Rumunia: {
@@ -462,6 +508,21 @@
   const key = core.canonicalTrackKey;
   const aliases = new Map(
     Object.entries({
+      "Carlos Caseres": "Carlos Casares",
+      Chabarowice: "Chabařovice",
+      Cloppenburgu: "Cloppenburg",
+      Czerwonogród: "Chervonohrad",
+      Daireux: "Daireaux",
+      Happajaervi: "Haapajärvi",
+      "Kohtla Nymme": "Kohtla-Nõmme",
+      "Kothla Nomme": "Kohtla-Nõmme",
+      Mozires: "Morizès",
+      Muhldorfie: "Mühldorf",
+      Oktiabrskij: "Oktyabrsky",
+      Sybin: "Sibiu",
+      Szeptycki: "Chervonohrad",
+      Szumen: "Shumen",
+      Targowiszcze: "Targovishte",
       Masarna: "Avesta",
       Freitel: "Freital",
       Natsbach: "Natschbach",
@@ -573,7 +634,7 @@
       const k = key(name);
       if (
         !/\p{L}/u.test(k) ||
-        /^(?:n\/a|na|brak(?: danych| toru)?|nieznany|nieustalony|tor nieustalony|unknown|tbd|null|undefined|bez toru|tor nieznany|bd|b\/d|nn|xx+)$/u.test(
+        /^(?:#?n\/a|na|brak(?: danych| toru)?|nieznany|nieustalony|tor nieustalony|unknown|tbd|null|undefined|bez toru|tor nieznany|bd|b\/d|nn|xx+)$/u.test(
           k,
         )
       )

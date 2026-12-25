@@ -121,3 +121,9 @@ Zaliczone testy Node.js (164), walidacja WZDB oraz scenariusz Chromium. Pomiar p
 
 - Słownik geo-7 łączy nazwę toru Masarna z Avestą w Szwecji. Przypisano Queensland do Australii, Kent do Wielkiej Brytanii i Niskę do Niemiec. Filtry źródłowe i dane zawodów pozostały bez zmian.
 - W kopii WZDB z 16.12.2026 dopasowano 11 zawodów i 102 udziały. Pokrycie wzrosło z 99,62% do 99,65%. Pozostało 59 nazw oraz dwa oznaczenia braku nazwy.
+
+## 6.5.9 · Kraje dla wszystkich nazw w sprawdzonej kopii WZDB
+
+- Słownik geo-8 obejmuje 59 kolejnych nazw w 21 krajach. Dodano 44 wpisy, w tym pierwszy w Kanadzie, i 15 wariantów istniejących nazw.
+- Oznaczenie „#N/A” przestało zwiększać liczbę torów. Udziały zawodników zachowano.
+- W kopii WZDB z 16.12.2026 dopasowano 104 zawody i 988 udziałów. Pokrycie wzrosło z 99,65% do 99,96%. Jedynymi brakami są „?” i „#N/A” w 13 zawodach.

@@ -1,6 +1,6 @@
 {
   "name": "wyniki-zuzlowe-app",
-  "version": "6.5.8",
+  "version": "6.5.9",
   "private": true,
   "scripts": {
     "check": "npm run build && npm test",
