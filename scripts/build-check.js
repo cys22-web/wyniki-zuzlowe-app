@@ -6,7 +6,7 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
-for (const file of ["profile.js", "ui.js", "review.js", "diff-worker.js", "directory.js", "rankings.js", "tracks.js", "analysis-ui.js", "analytics.js", "theme.js", "app-core.js", "data-quality.js", "data-quality-worker.js", "db-update.js", "app.js", "sw.js"]) {
+for (const file of ["locations.js", "activity.js", "profile.js", "ui.js", "review.js", "diff-worker.js", "directory.js", "rankings.js", "tracks.js", "analysis-ui.js", "analytics.js", "theme.js", "app-core.js", "data-quality.js", "data-quality-worker.js", "db-update.js", "app.js", "sw.js"]) {
   new vm.Script(read(file), { filename: file });
 }
 
@@ -14,6 +14,8 @@ const html = read("index.html");
 const style = read("style.css");
 for (const asset of [
   "style.css",
+  "locations.js",
+  "activity.js",
   "app-core.js",
   "data-quality.js",
   "db-update.js",
@@ -78,6 +80,7 @@ assert.match(serviceWorker, /data-quality\.js/);
 assert.match(serviceWorker, /data-quality-worker\.js/);
 const { version } = require("../package.json");
 assert.match(version, /^\d+\.\d+\.\d+$/);
+assert.ok(html.includes(`wz-pwa-controller-reload-v${version.replaceAll(".", "")}`), "Reload key mismatch");
 assert.ok(html.includes(`class="appVersion">v${version}</span>`), "Header version mismatch");
 assert.ok(html.includes(`Wersja ${version} •`), "Footer version mismatch");
 assert.equal(JSON.parse(read("manifest.webmanifest")).name, `Wyniki Żużlowe v${version}`);

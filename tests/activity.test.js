@@ -1,0 +1,280 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const A = require("../activity"),
+  L = require("../locations"),
+  core = require("../app-core");
+function make() {
+  const db = {
+    events: {},
+    years: {},
+    strings: ["", "Australia", "Polska"],
+    players: [
+      ["A Test", 1, "2007-03-01", "same"],
+      ["A Test", 2, "", "same"],
+      ["C Inny", 1, "2000-01-01", "third"],
+    ],
+  };
+  const index = [];
+  function add(
+    track,
+    pids = [0],
+    season = "2026",
+    eventDate = "2026-04-04",
+    league = "Liga zagraniczna",
+    points = "0",
+  ) {
+    const rows = (db.years[season] ??= []),
+      events = (db.events[season] ??= []);
+    const ev = {
+      track,
+      eventDate,
+      season,
+      league,
+      competition: "Puchar",
+      type: "individual",
+      eventIndex: events.length,
+    };
+    events.push([rows.length, pids.length, 1, [], eventDate]);
+    index.push(ev);
+    for (const pid of pids) rows.push([pid, points, ""]);
+  }
+  return { db, index, add };
+}
+const places = L.resolver(
+  [
+    ["Krosno", "Polska"],
+    ["Toruń", "Polska"],
+    ["Pardubice", "Czechy"],
+  ].map(([track, country]) => ({ track, country, from: 2025, to: 2026 })),
+);
+function series() {
+  const x = make();
+  for (const [i, t] of [
+    "Krosno",
+    "Krosno",
+    "Krosno",
+    "Toruń",
+    "Pardubice",
+  ].entries())
+    x.add(
+      t,
+      [0],
+      "2026",
+      i ? "2026-04-04" : "",
+      "Liga zagraniczna",
+      ["", "0", "d", "w", "?"][i],
+    );
+  for (const t of ["Krosno", "Pardubice"]) x.add(t, [0], "2025", "2025-03-01");
+  return x;
+}
+const totals = (r) => [r.events, r.tracks, r.countries];
+for (const [label, f, expected] of [
+  ["rok", { from: "2026", to: "2026" }, [5, 3, 2]],
+  ["poprzedni rok", { from: "2025", to: "2025" }, [2, 2, 2]],
+  ["przedział", { from: "2025", to: "2026" }, [7, 3, 2]],
+  ["kariera", {}, [7, 3, 2]],
+])
+  test("unikalne w okresie · " + label, () => {
+    const { db, index } = series(),
+      before = structuredClone([db, index]);
+    const a = A.aggregate(db, index, f, places);
+    assert.deepEqual(totals(a.rows[0]), expected);
+    for (const [m] of A.metrics) assert.equal(A.order(a.rows, m)[0].place, 1);
+    assert.deepEqual([db, index], before);
+  });
+test("drugi wpis tego samego pid oraz powtórzenie indeksu", () => {
+  const { db, index } = series();
+  db.years["2026"].push([0, "3"]);
+  db.events["2026"].at(-1)[1]++;
+  const a = A.aggregate(db, index.concat(index), { from: "2026" }, places);
+  assert.deepEqual(totals(a.rows[0]), [5, 3, 2]);
+});
+test("dwa oddzielne zdarzenia o identycznym opisie i dniu", () => {
+  const { db, index, add } = make();
+  add("Krosno");
+  add("Krosno");
+  assert.deepEqual(totals(A.aggregate(db, index).rows[0]), [2, 1, 1]);
+});
+test("rzeczywiste scalenie fragmentów, powtórzone osoby, pid zero i kolizja profili", () => {
+  const { db, index, add } = make();
+  add("Krosno", [0, 1, 0, 1]);
+  const merged = core.mergeAdjacentEvents(
+    ["A", "B"].map((home, i) => ({
+      ...index[0],
+      start: i * 2,
+      count: 2,
+      home,
+      away: "",
+      score: "5",
+    })),
+  );
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].fragmentCount, 2);
+  db.events["2026"] = [
+    [0, merged[0].count, merged[0].fragmentCount, merged[0].teams],
+  ];
+  const run = () =>
+    A.order(A.aggregate(db, index).rows, "events").map((r) => [
+      r.pid,
+      r.events,
+    ]);
+  assert.deepEqual(run(), [
+    [0, 1],
+    [1, 1],
+  ]);
+  db.years["2026"].reverse();
+  assert.deepEqual(run(), [
+    [0, 1],
+    [1, 1],
+  ]);
+});
+test("jeden udział bez toru, kraju i biegów pozostaje widoczny", () => {
+  const { db, index, add } = make();
+  add("", [0], "2026", "", "Polska", "");
+  const a = A.aggregate(db, index);
+  assert.deepEqual(totals(a.rows[0]), [1, 0, 0]);
+  assert.equal(A.order(a.rows, "countries").length, 1);
+  assert.equal(a.unknownTrack, 1);
+  assert.equal(a.unknownCountry, 1);
+});
+test("lokalizacje zamiast ligi i narodowości, braki i konflikty", () => {
+  const { db, index, add } = make();
+  add("Pardubice", [0], "2026", "", "Polska");
+  add("Obiekt testowy");
+  add("?");
+  const a = A.aggregate(db, index);
+  assert.deepEqual(totals(a.rows[0]), [3, 2, 1]);
+  assert.equal(
+    A.groups(a.rows[0], "countries").find((g) => g.key).label,
+    "Czechy",
+  );
+  assert.equal(a.unknownCountry, 2);
+  const resolve = L.resolver([
+    { track: "X", country: "A", from: 1950, to: 1989 },
+    { track: "X", country: "B", from: 1989, to: 2020 },
+  ]);
+  assert.deepEqual(
+    [1949, 1970, 1989, 2005, 2026].map(
+      (season) => resolve({ track: "X", season }).country,
+    ),
+    ["", "A", "", "B", ""],
+  );
+  assert.deepEqual(L.resolve({ season: 2026, track: "Ipswich" }), {
+    track: "",
+    label: "",
+    country: "",
+  });
+});
+test("alias i dyscyplina nie mnożą torów, minitor i odrębne obiekty zachowane", () => {
+  const { db, index, add } = make();
+  add("Toruń");
+  add("Torun", [0], "2026", "", "Longtrack");
+  add("Toruń", [0], "2026", "", "Miniżużel");
+  add("Toruń · minitor");
+  add("Toruń Północ");
+  add("Toruń Południe");
+  add("Praha");
+  add("Praga");
+  assert.deepEqual(totals(A.aggregate(db, index).rows[0]), [8, 5, 2]);
+});
+test("filtry zawodów, osoby, ostatni start i kryteria zależne od dat", () => {
+  const { db, index, add } = series();
+  add("Krosno", [1, 2], "2026", "");
+  const run = (f) => A.aggregate(db, index, f);
+  assert.equal(run({ since: "2026-04-01" }).rows[0].events, 7);
+  assert.equal(run({ since: "2026-04-01" }).missing.since, 2);
+  assert.equal(run({ age: "u21" }).missing.age, 3);
+  assert.equal(run({ age: "u21" }).rows[0].events, 6);
+  assert.equal(run({ age: "senior" }).rows.length, 0);
+  assert.equal(run({ nation: "Polska" }).rows[0].pid, 1);
+  assert.equal(
+    run({ track: "Krosno", competition: "PUCHAR", type: "individual" }).total,
+    6,
+  );
+  for (const f of [
+    { minimum: "10" },
+    { track: "X" },
+    { competition: "X" },
+    { type: "multi" },
+    { league: "X" },
+    { country: "Polska" },
+  ])
+    assert.equal(run(f).rows.length, 0);
+});
+test("remisy i stała kolejność według nazwiska i pid", () => {
+  const { db, index, add } = make();
+  add("Toruń", [0, 1, 2]);
+  add("Pardubice", [1, 0]);
+  for (const [m] of A.metrics) {
+    const rows = A.order(A.aggregate(db, index).rows.reverse(), m);
+    assert.deepEqual(
+      rows.map((r) => [r.pid, r.place]),
+      [
+        [0, 1],
+        [1, 1],
+        [2, 3],
+      ],
+    );
+  }
+});
+test("podsumowania i listy braków w każdym profilu", () => {
+  const { db, index, add } = series();
+  add("Brak danych", [0, 1, 2]);
+  add("Nieopisany obiekt", [0, 2]);
+  for (const row of A.aggregate(db, index).rows)
+    for (const m of ["tracks", "countries"]) {
+      const g = A.groups(row, m);
+      assert.equal(g.filter((x) => x.key).length, row[m]);
+      assert.equal(
+        g.reduce((n, r) => n + r.items.length, 0),
+        row.events,
+      );
+      assert.equal(
+        g.find((x) => !x.key)?.items.length,
+        row[m === "tracks" ? "unknownTrack" : "unknownCountry"],
+      );
+    }
+});
+test("pamięć podręczna uwzględnia zakres, kryteria, generację i bazę", async () => {
+  const { db, index } = series();
+  const cached = A.createCache(db, index);
+  let valid = true;
+  const run = (f) =>
+    cached(
+      f,
+      () => valid,
+      async () => {},
+    );
+  const a = await run({ metric: "events" });
+  assert.equal(await run({ metric: "countries" }), a);
+  assert.equal((await run({ from: "2026" })).total, 5);
+  assert.equal((await run({ track: "Toruń" })).total, 1);
+  assert.notEqual(await run({ metric: "events" }), a);
+  const old = run({ from: "2025" });
+  valid = false;
+  assert.equal(await old, undefined);
+  const next = make();
+  next.add("Krosno");
+  assert.equal(
+    (
+      await A.createCache(next.db, next.index)(
+        {},
+        () => true,
+        async () => {},
+      )
+    ).total,
+    1,
+  );
+});
+test("anulowanie po pierwszej porcji przerywa przeliczanie", async () => {
+  const x = make();
+  for (let i = 0; i < 1700; i++) x.add("Toruń");
+  let yields = 0;
+  const r = await A.createCache(x.db, x.index)(
+    {},
+    () => yields < 2,
+    async () => yields++,
+  );
+  assert.equal(yields, 2);
+  assert.equal(r, undefined);
+});

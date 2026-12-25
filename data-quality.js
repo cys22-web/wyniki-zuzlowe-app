@@ -890,7 +890,11 @@
             list.map((e) => [
               e.eventDate,
               e.score,
-              e.participants.map((r) => [r.playerKey, r.points, r.heats, r.startNumber]),
+              e.teams,
+              e.participants.map((r, i) => [
+                r.playerKey, r.points, r.heats, r.startNumber,
+                e.classification?.sides?.[i] || "",
+              ]),
             ]),
           );
         if (snapshot(a) !== snapshot(b))

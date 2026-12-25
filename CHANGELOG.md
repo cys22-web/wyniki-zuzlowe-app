@@ -82,3 +82,10 @@ Zaliczone testy Node.js (164), walidacja WZDB oraz scenariusz Chromium. Pomiar p
 - W menu Więcej można wyłączyć przenoszenie ustawień między zawodnikami. Zapis obejmuje zakładkę, próg i bonusy, wykres formy, sortowanie, tory i pozostałe kryteria. Dodano przedziały dat i sezonów, rodzaj oraz klasę. Wartości bez dopasowania pozostają widoczne. Link z własnym zakresem ma pierwszeństwo.
 - Kolejne partie wyników są dopisywane bez odtwarzania poprzednich. Ładowanie zasobów offline obejmuje nowy moduł profilu. Brak zmian formatu WZDB, identyfikatorów i wzorów statystycznych.
 - 177 testów Node.js, w tym 13 nowych. Scenariusze Chromium obejmują zmianę zawodnika, instalację aktualizacji z 5.2.2 i 6.5.0, ponowne uruchomienie offline, awarię pobierania bazy i odtworzenie ustawień. Procedura odbioru i wycofania w README.
+
+## 6.5.2 · Aktywność zawodników i porównanie WZDB
+
+- Dodano klasyfikacje liczby zawodów, różnych torów i rozpoznanych krajów z wyborem roku, zakresu lat lub całej kariery. Domyślnie wystarcza jeden udział. Dotychczasowe Starty zachowują znaczenie wierszy zawodnika.
+- Liczby otwierają wykazy z przejściem do zawodów. Braki lokalizacji są widoczne w podsumowaniu i osobnych grupach. Słownik GeoNames działa offline. Powrót do zestawienia zachowuje filtry, wybraną miarę, rozwinięte strony i przewinięcie.
+- Przy powtarzających się wydarzeniach porównywarka wykrywa zmianę samych zespołów lub przypisania strony uczestnika. Zachowano grupowe ostrzeżenie do ręcznej weryfikacji, szczegóły dla jednoznacznych wydarzeń i CSV.
+- Zaktualizowano powłokę PWA, manifest i kontrolę kompilacji. Bez migracji WZDB, profili i lokalnych zapisów użytkowników.

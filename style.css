@@ -5525,3 +5525,38 @@ body:has(#explore[open]){overflow:hidden}
 @media screen and (max-width:900px) {
   .raceEntry:nth-child(n+18) { contain-intrinsic-block-size:auto 100px }
 }
+
+/* Rankingi aktywności */
+#rankForm.activity .scopeGrid:first-child {grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+#rankForm.activity .scopeGrid:first-child label:first-child {grid-column:span 2}
+.activityTable {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#rankTable .activityTable :is(td,th) {padding:8px;text-align:center;border-bottom:1px solid var(--line);font-size:14px}
+#rankTable .activityTable tr>:nth-child(2){text-align:left}
+.activityTable th {background:var(--surface-soft);color:var(--muted)}
+.activityTable [aria-sort],.activityTable .leading {background:color-mix(in srgb,var(--primary) 8%,var(--surface));color:var(--primary)}
+.activityTable [data-measure] {cursor:pointer;background:transparent;color:var(--primary);font-size:16px;border:0;width:100%;min-height:44px;font-weight:600;border-radius:8px}
+.activityTable .leading [data-measure] {font-size:19px;font-weight:800}
+.activityTable [data-measure] span {display:none}
+.activityTable [data-measure]:hover,#activityItems button:hover {background:var(--surface-soft)}
+#rankDetail {padding:14px 0}
+#rankDetail :is(h3,h4) {margin:12px 0 6px;overflow-wrap:anywhere}
+#activityItems button {display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;background:var(--surface);color:var(--text);border:0;border-bottom:1px solid var(--line);width:100%;padding:14px 6px;min-height:48px;text-align:left;font-size:15px;overflow-wrap:anywhere}
+#activityItems strong {color:var(--primary);white-space:nowrap}
+#activityItems small {display:block;color:var(--muted);margin-top:5px;font-size:13px}
+#detailMore {margin-top:14px}
+@media(max-width:800px){
+ #rankForm .scopeGrid:first-child {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #rankForm .scopeGrid:first-child label:first-child {grid-column:1/-1}
+ #rankTable .activityTable, .activityTable tbody {display:block}
+ .activityTable thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #rankTable .activityTable tr {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;margin:10px 0;overflow:hidden;position:relative}
+ #rankTable .activityTable td {min-width:0;padding:4px 0;border:0}
+ #rankTable .activityTable td:first-child {position:absolute;left:2px;top:15px;width:40px;font-weight:700;color:var(--muted)}
+ #rankTable .activityTable td:nth-child(2) {grid-area:1/1/2/3;padding:6px 0 8px 43px;align-self:center}
+ #rankTable .activityTable .textAction {max-width:100%;min-width:0;overflow-wrap:anywhere;padding:4px 0;min-height:32px}
+ #rankTable .activityTable td:last-child {grid-area:1/3;align-self:center}
+ #rankTable .activityTable td:nth-child(n+3):nth-child(-n+5) {border-top:1px solid var(--line)}
+ #rankTable .activityTable [data-measure] {padding:1px;display:grid;justify-items:center;align-content:center;gap:4px;line-height:20px}
+ .activityTable [data-measure] span {display:block;font-size:13px;color:var(--muted);font-weight:500;line-height:17px}
+}
+#rankStatus small {display:block;margin-top:5px;color:var(--muted);font-size:13px;font-weight:500;line-height:1.45}

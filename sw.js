@@ -1,4 +1,4 @@
-const CACHE_NAME = "wz-v6-5-1-preview";
+const CACHE_NAME = "wz-v6-5-2-preview";
 const APP_SHELL = [
   "./",
   "index.html",
@@ -13,6 +13,8 @@ const APP_SHELL = [
   "analytics.js",
   "analysis-ui.js",
   "tracks.js",
+  "locations.js",
+  "activity.js",
   "rankings.js",
   "directory.js",
   "review.js",
@@ -88,6 +90,8 @@ self.addEventListener("fetch", (event) => {
     (url.pathname.endsWith("analytics.js") ||
       url.pathname.endsWith("analysis-ui.js") ||
       url.pathname.endsWith("tracks.js") ||
+      url.pathname.endsWith("locations.js") ||
+      url.pathname.endsWith("activity.js") ||
       url.pathname.endsWith("rankings.js") ||
       url.pathname.endsWith("directory.js") ||
       url.pathname.endsWith("review.js") ||

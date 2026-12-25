@@ -1,4 +1,4 @@
-const rankingMetrics = [
+const summaryMetrics = [
   ["heatAvg", "Śr. biegowa z bonusami"],
   ["plainAvg", "Śr. biegowa bez bonusów"],
   ["avg", "Pkt/start"],
@@ -9,17 +9,23 @@ const rankingMetrics = [
   ["bonus", "Bonusy"],
   ["wins", "Trójki"],
   ["winPct", "Trójki %"],
+];
+const rankingMetrics = [
+  ...summaryMetrics,
   ["form", "Forma · pkt/start"],
   ["sd", "Odchylenie · rosnąco"],
+  ...WZActivity.metrics,
 ];
 const hub = document.getElementById("explore");
 let rankingDB = null,
   hubReturn = null;
 function leaveHub(action) {
   const top = hub.scrollTop;
+  const trigger = document.activeElement;
   hub.close();
   hubReturn = () => {
     hub.showModal();
+    if (hub.contains(trigger)) trigger.focus({ preventScroll: true });
     hub.scrollTop = top;
     $("returnExplore").hidden = true;
   };
@@ -36,8 +42,26 @@ function openRanks(venue = "") {
   $("returnExplore").hidden = true;
   $("exploreTitle").textContent = "Rankingi";
   const root = $("exploreBody");
-  root.innerHTML = `<form id="rankForm"><div class="scopeGrid">
+  const years = unique(eventIndex.map((ev) => ev.season)).reverse();
+  const yearField = (name, title, initial) =>
+    selectField(name, title, years, initial, "");
+  root.innerHTML = `<section id="rankMain"><form id="rankForm"><div class="scopeGrid">
  ${selectField("metric", "Klasyfikacja", rankingMetrics, "heatAvg", "")}
+ ${selectField(
+   "span",
+   "Okres",
+   [
+     ["year", "Rok"],
+     ["range", "Zakres lat"],
+     ["career", "Cała kariera"],
+   ],
+   "year",
+   "",
+ )}
+ ${yearField("year", "Rok", years[0])}
+ ${yearField("first", "Od sezonu", years.at(-1))}
+ ${yearField("last", "Do sezonu", years[0])}
+ ${selectField("minimum", "Min. zawodów", [1, 3, 5, 10, 20], 1, "")}
  ${selectField("track", "Tor", unique(eventIndex.map(Stats.trackKey)), venue)}
  ${selectField("period", "Forma · ostatnie", [5, 10, 20], 5, "")}${minima(5)}
  </div>${fold(
@@ -52,12 +76,40 @@ function openRanks(venue = "") {
  <label>Ostatni start od<input type="date" name="since"></label></div>`,
  )}
  <button class="primary">Przelicz ranking</button></form>
- <p class="sub">Trójki oznaczają zwycięstwa przy standardowej punktacji. Wiek wymaga obu dat. Forma wymaga pełnej próby. Sprawdź datę ostatniego startu.</p>
- <div id="rankStatus" role="status"></div><div id="rankTable"></div><button class="miniBtn" id="rankMore">Pokaż więcej</button>`;
+ <p class="sub" id="rankHelp">Trójki oznaczają zwycięstwa przy standardowej punktacji. Wiek wymaga obu dat. Forma wymaga pełnej próby. Sprawdź datę ostatniego startu.</p>
+ <p class="sub" id="activityHelp" hidden>Jeden udział na zawodnika i zawody, także bez zapisanych biegów. Liczymy rozpoznane tory i kraje rozegrania zawodów. Wybierz liczbę, aby sprawdzić szczegóły.</p>
+ <div id="rankStatus" role="status"></div><div id="rankTable"></div><button class="miniBtn" id="rankMore">Pokaż więcej</button></section><section id="rankDetail" hidden></section>`;
   if (!hub.open) hub.showModal();
   hub.scrollTop = 0;
   const form = $("rankForm"),
-    cache = new Map();
+    cache = new Map(),
+    activityCache = WZActivity.createCache(DB, eventIndex);
+  let activityResult;
+  const input = (name) => form.elements.namedItem(name);
+  function config() {
+    const active = WZActivity.active(input("metric").value),
+      period = input("span").value;
+    const field = (name, visible) => {
+      const el = input(name);
+      el.disabled = !visible;
+      el.parentElement.hidden = !visible;
+    };
+    form.classList.toggle("activity", active);
+    for (const name of ["min", "rides", "period", "from", "to"])
+      field(name, !active);
+    for (const name of ["span", "minimum"]) field(name, active);
+    field("year", active && period === "year");
+    for (const name of ["first", "last"])
+      field(name, active && period === "range");
+    $("rankHelp").hidden = active;
+    $("activityHelp").hidden = !active;
+    const f = settings();
+    if (active) {
+      f.from = f.year || f.first || "";
+      f.to = f.year || f.last || "";
+    }
+    return f;
+  }
   let generation = 0,
     limit = 60,
     pick = null,
@@ -70,6 +122,31 @@ function openRanks(venue = "") {
     $("rankStatus").textContent =
       `${ordered.length} zawodników · ${rankingMetrics.find(([id]) => id === metric)[1]}` +
       (pick !== null ? " · Do porównania z " + DB.players[pick][0] : "");
+    if (WZActivity.active(metric)) {
+      const a = activityResult;
+      const notes = [];
+      if (!ordered.length) notes.push("Brak wyników dla wybranych filtrów.");
+      if (a.unknownTrack || a.unknownCountry)
+        notes.push(
+          `Rozpoznane lokalizacje · udziały ${a.total} · bez toru ${a.unknownTrack} · bez kraju ${a.unknownCountry}`,
+        );
+      if (a.missing.age)
+        notes.push(
+          `Pominięte udziały bez danych do obliczenia wieku · ${a.missing.age}`,
+        );
+      if (a.missing.since)
+        notes.push(
+          `Pominięci zawodnicy bez wymaganej daty · ${a.missing.since}`,
+        );
+      if (notes.length) {
+        const note = document.createElement("small");
+        note.textContent = notes.join(" · ");
+        $("rankStatus").append(note);
+      }
+      $("rankTable").innerHTML = activityTable(visible, metric, pick);
+      $("rankMore").hidden = ordered.length <= limit;
+      return;
+    }
     $("rankTable").innerHTML = statsTable(
       [
         "#",
@@ -97,26 +174,42 @@ function openRanks(venue = "") {
   }
   async function calculate() {
     const run = ++generation,
-      f = settings();
+      f = config();
+    const valid = () =>
+      run === generation && root.contains(form) && hub.open && DB === rankingDB;
+    ordered = [];
+    limit = 60;
+    $("rankStatus").textContent = "Obliczanie…";
+    $("rankMore").hidden = true;
+    $("rankTable").replaceChildren();
+    if (WZActivity.active(f.metric)) {
+      if (+f.from > +f.to) {
+        $("rankStatus").textContent =
+          "Początek zakresu nie może być późniejszy niż koniec.";
+        return;
+      }
+      const result = await activityCache(f, valid, sleep);
+      if (!valid() || !result) return;
+      activityResult = result;
+      ordered = WZActivity.order(result.rows, f.metric);
+      show();
+      return;
+    }
     const key = JSON.stringify({
       ...f,
-      metric: "",
+      metric: f.metric === "form" ? "form" : "summary",
       min: "",
       rides: "",
       since: "",
       period: f.metric === "form" ? f.period : "",
     });
-    $("rankStatus").textContent = "Obliczanie…";
-    $("rankMore").hidden = true;
-    $("rankTable").replaceChildren();
     if (!cache.has(key)) {
       const data = new Map(),
         output = [];
       for (let i = 0; i < eventIndex.length; i++) {
         if (i % 1500 === 0) {
           await sleep(0);
-          if (run !== generation || !root.contains(form) || DB !== rankingDB)
-            return;
+          if (!valid()) return;
         }
         const ev = eventIndex[i];
         if (
@@ -138,22 +231,19 @@ function openRanks(venue = "") {
             if (age == null || age <= 21 !== (f.age === "u21")) continue;
           }
           if (!data.has(pid)) data.set(pid, []);
-          data
-            .get(pid)
-            .push({
-              season: ev.season,
-              eventDate: ev.eventDate,
-              order: j,
-              points: val(row[1]),
-              heats: val(row[2]),
-            });
+          data.get(pid).push({
+            season: ev.season,
+            eventDate: ev.eventDate,
+            order: j,
+            points: val(row[1]),
+            heats: val(row[2]),
+          });
         }
       }
       for (const [pid, list] of data) {
         if (output.length % 150 === 0) {
           await sleep(0);
-          if (run !== generation || !root.contains(form) || DB !== rankingDB)
-            return;
+          if (!valid()) return;
         }
         const s = Stats.summary(list),
           date = list.reduce((v, r) => (v > r.eventDate ? v : r.eventDate), "");
@@ -173,9 +263,7 @@ function openRanks(venue = "") {
           date,
           stale,
           form: formValue,
-          ...Object.fromEntries(
-            rankingMetrics.slice(0, -2).map(([k]) => [k, s[k]]),
-          ),
+          ...Object.fromEntries(summaryMetrics.map(([k]) => [k, s[k]])),
           heats: s.heats || null,
           sd: s.numeric > 1 ? s.sd : null,
         });
@@ -197,6 +285,13 @@ function openRanks(venue = "") {
     limit = 60;
     show();
   }
+  hub.addEventListener(
+    "close",
+    () => {
+      if (!hub.open) generation++;
+    },
+    { once: true },
+  );
   form.onchange = calculate;
   form.onsubmit = (e) => {
     e.preventDefault();
@@ -209,6 +304,11 @@ function openRanks(venue = "") {
   $("rankTable").onclick = (e) => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (b.dataset.measure) {
+      const row = ordered.find((r) => r.pid === Number(b.dataset.pid));
+      if (row) openActivityDetail(row, b);
+      return;
+    }
     if (b.dataset.player)
       return leaveHub(() => selectPlayer(+b.dataset.player));
     const id = +b.dataset.pick;
@@ -229,7 +329,8 @@ function openRanks(venue = "") {
       $("compareFiltersPanel").classList.remove("hidden");
       if (venue) {
         const option = [...$("cmpTrack").options].find(
-          (o) => CORE.canonicalTrackKey(o.value) === CORE.canonicalTrackKey(venue),
+          (o) =>
+            CORE.canonicalTrackKey(o.value) === CORE.canonicalTrackKey(venue),
         );
         if (option) {
           $("cmpTrack").value = option.value;
@@ -247,4 +348,111 @@ function resetExplore() {
   hubReturn = null;
   $("returnExplore").hidden = true;
   rankingDB = null;
+}
+
+const activityLabels = {
+  events: "Zawody",
+  tracks: "Różne tory",
+  countries: "Różne kraje",
+};
+function activityTable(rows, metric, pick) {
+  if (!rows.length) return "";
+  const header = Object.entries(activityLabels)
+    .map(
+      ([m, title]) =>
+        `<th scope="col" ${metric === m ? 'aria-sort="descending"' : ""}>${title}</th>`,
+    )
+    .join("");
+  return `<table class="activityTable"><thead><tr><th scope="col">Miejsce</th><th scope="col">Zawodnik</th>${header}<th scope="col">Porównaj</th></tr></thead><tbody>${rows
+    .map((r) => {
+      const name = esc(r.name);
+      const cells = Object.entries(activityLabels)
+        .map(
+          ([m, title]) =>
+            `<td class="${metric === m ? "leading" : ""}"><button data-pid="${r.pid}" data-measure="${m}" aria-label="${name} · ${title} · ${r[m]}"><span>${title}</span>${r[m]}</button></td>`,
+        )
+        .join("");
+      const action =
+        pick === r.pid ? "Anuluj" : pick === null ? "Wybierz" : "Porównaj";
+      return `<tr><td>${r.place}</td><td><button class="textAction" data-player="${r.pid}">${name}</button><small>${esc(val(DB.players[r.pid][1]))}</small></td>${cells}<td><button class="miniBtn" data-pick="${r.pid}" aria-label="${action} · ${name}">${action}</button></td></tr>`;
+    })
+    .join("")}</tbody></table>`;
+}
+function openActivityDetail(row, trigger) {
+  const main = $("rankMain"),
+    box = $("rankDetail"),
+    top = hub.scrollTop;
+  const metric = trigger.dataset.measure,
+    byTrack = metric === "tracks";
+  const missing = byTrack ? "Tor nieustalony" : "Kraj nieustalony";
+  const list = metric === "events" ? null : WZActivity.groups(row, metric);
+  let subgroup = null,
+    limit = 60,
+    outerLimit = 60,
+    outerTop = 0;
+  main.hidden = true;
+  box.hidden = false;
+  function draw() {
+    const grouped = list && subgroup === null;
+    const items = grouped ? list : subgroup?.items || row.items;
+    const title = subgroup ? subgroup.label || missing : activityLabels[metric];
+    const count = subgroup ? items.length : row[metric];
+    const totals = `Udziały · ${row.events} &nbsp; Bez toru · ${row.unknownTrack} &nbsp; Bez kraju · ${row.unknownCountry}`;
+    box.innerHTML = `<button class="miniBtn" id="rankBack">← ${subgroup ? "Wróć do listy" : "Wróć do rankingu"}</button>
+   <h3>${esc(row.name)}</h3><h4>${esc(title)} · ${count}</h4>
+   <p class="sub">${totals}</p><div id="activityItems"></div><button class="miniBtn" id="detailMore">Pokaż więcej</button>`;
+    function fill() {
+      $("activityItems").innerHTML = items
+        .slice(0, limit)
+        .map((item, i) => {
+          if (grouped)
+            return `<button data-group="${i}"><span>${esc(item.label || missing)}</span><strong>${item.items.length} ›</strong></button>`;
+          const { ev, venue } = item;
+          return `<button data-occurrence="${i}"><span><b>${esc(fmtDate(ev.eventDate) || ev.season)} · ${esc(venue.label || "Tor nieustalony")}</b>
+     <small>${esc([ev.competition || ev.league || "Brak nazwy rozgrywek", ev.round, venue.country || "Kraj nieustalony"].filter(Boolean).join(" · "))}</small></span><strong aria-hidden="true">›</strong></button>`;
+        })
+        .join("");
+      $("detailMore").hidden = items.length <= limit;
+    }
+    fill();
+    $("detailMore").onclick = () => {
+      const n = limit;
+      limit += 60;
+      fill();
+      $("activityItems").children[n]?.focus({ preventScroll: true });
+    };
+    $("rankBack").onclick = () => {
+      if (subgroup) {
+        const index = list.indexOf(subgroup);
+        subgroup = null;
+        limit = outerLimit;
+        draw();
+        $("activityItems").children[index].focus({ preventScroll: true });
+        hub.scrollTop = outerTop;
+        return;
+      }
+      box.hidden = true;
+      box.replaceChildren();
+      main.hidden = false;
+      trigger.focus({ preventScroll: true });
+      hub.scrollTop = top;
+    };
+    $("activityItems").onclick = (e) => {
+      const button = e.target.closest("button");
+      if (!button) return;
+      if (grouped) {
+        outerTop = hub.scrollTop;
+        outerLimit = limit;
+        subgroup = list[+button.dataset.group];
+        limit = 60;
+        draw();
+      } else {
+        const { ev } = items[+button.dataset.occurrence];
+        leaveHub(() => openEventDetail(ev.season, ev.eventIndex, "events"));
+      }
+    };
+    $("rankBack").focus({ preventScroll: true });
+    hub.scrollTop = 0;
+  }
+  draw();
 }

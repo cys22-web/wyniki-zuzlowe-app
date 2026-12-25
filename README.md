@@ -22,7 +22,32 @@ npm run audit:data-quality -- ../wyniki-zuzlowe-db/db/latest.wzdb
 
 Kontrola aplikacji działa bez pobierania bazy. Żadne z tych poleceń nie publikuje zmian.
 
-## Profil zawodnika w 6.5.1
+## Rankingi aktywności w 6.5.2
+
+Na stronie głównej otwórz **Rankingi**, a w **Klasyfikacji** wybierz **Najwięcej zawodów**, **Najwięcej różnych torów** lub **Najwięcej różnych krajów**. Domyślnie zobaczysz najnowszy sezon dostępny w bazie. Możesz wybrać rok, zakres lat z obiema granicami lub całą karierę. Zmiana miary pozostawia ten sam okres. Filtr „Ostatni start od” służy do wyboru zawodników i zachowuje ich wcześniejsze występy z wybranego okresu.
+
+W rankingu **Zawody** jedna osoba otrzymuje jeden udział w logicznym wydarzeniu również przy wielu wpisach. **Starty** w dotychczasowym zestawieniu liczą wiersze. Wybierz liczbę, także zero, aby sprawdzić zawody, wykaz torów, kraje i braki. Brak lokalizacji nie usuwa udziału. Liczymy tylko rozpoznane miejsca w całym okresie. Kraj w nowej kolumnie pochodzi z lokalnego słownika miejscowości GeoNames. Dotychczasowy filtr kraju rozgrywek opiera się na etykiecie w źródle. [Szczegóły metody, źródła i ograniczenia](METODYKA.md).
+
+Z listy przejdziesz do zawodów lub profilu. Przycisk **Wróć do zestawienia** przywraca aktualny widok. Aby porównać dwie osoby, wybierz pierwszą i naciśnij **Porównaj** przy drugiej. Przycisk **Pokaż więcej** odsłania kolejnych 60 pozycji.
+
+W **Jakości danych** otwórz **Porównaj pliki WZDB**. Zmiana samych zespołów lub stron uczestników w powtarzających się zawodach trafia do grupy wymagającej weryfikacji. Można ją wyeksportować do CSV. Porównanie nie wprowadza zmian do plików ani aktywnej bazy.
+
+## Weryfikacja i powrót z 6.5.2
+
+W katalogu źródłowym uruchom poniższe polecenia. Testy przeglądarkowe są osobne, wymagają Pythona 3.12 z Playwright i Chromium w /usr/bin/chromium. Generują dane testowe w pamięci, uruchamiają własny serwer na localhost i stosują tymczasowe profile. Próba aktualizacji korzysta z osobnego katalogu 6.5.1.
+
+```sh
+npm run check
+node --test tests/activity.test.js tests/compare-inputs-regression.test.js
+git worktree add --detach ../wz-651 812deaf
+python scripts/check-activity.py views ../zrzuty-652
+python scripts/check-activity.py upgrade ../zrzuty-652 ../wz-651
+python scripts/check-activity.py bench ../zrzuty-652
+```
+
+Aby cofnąć lokalną aktualizację, uruchom serwer z katalogu 6.5.1 pod tym samym adresem i portem. Otwórz aplikację online i poczekaj na wymianę powłoki. Sprawdź wersję i ulubionych. Nie usuwaj danych witryny ani IndexedDB. Nie ma migracji formatu bazy lub zapisów użytkownika. Osobny adres albo profil przeglądarki ma osobny magazyn danych.
+
+## Profil zawodnika od 6.5.1
 
 W zakładce **Wyniki** nad listą wybierz widok. **Szczegółowy zwarty** pokazuje biegi, miejsce w finale, numer startowy, wynik, średnią i etap bez rozwijania. Jest domyślny przy pierwszym uruchomieniu. Jeśli wcześniej wybrano tryb kompaktowy lub szczegółowy, pozostanie odpowiednio **Kompaktowy** albo **Pełny**. Dotknij wpisu, aby rozwinąć szczegóły i historię na torze. Strzałka w prawo otwiera pełne wyniki zawodów.
 
@@ -32,7 +57,7 @@ W **Więcej** opcja **Zachowuj filtry przy zmianie zawodnika** jest domyślnie w
 - Wybrane tory można uwzględnić lub wykluczyć. Oznaczenie „brak dopasowania” oznacza, że kryterium pozostaje aktywne. Usuń je krzyżykiem albo wybierz **Wyczyść filtry**. Pozostaną zakładka, próg, ustawienia bonusów i wykresu, sortowanie, widok, motyw i ulubieni.
 - Zapis jest lokalny dla danego adresu i profilu przeglądarki. Ustawienia analizy korzystają z kluczy `wz2:profile:v1` i `wz2:keepProfile`, widok nadal z `wz-results`. Link z jawnymi filtrami zastępuje lokalny zakres. Przed wysłaniem linku sprawdź kryteria, w tym tekst wyszukiwania w wynikach. Nie wpisuj tam danych prywatnych.
 
-## Odbiór 6.5.1
+## Uruchomienie lokalne i wcześniejsze próby odbiorcze
 
 Zobacz [plan](ROADMAP-6.x.md), [audyt](AUDIT-6.x.md), [metodykę](METODYKA.md) i [historię](CHANGELOG.md). Do testu lokalnego uruchom w katalogu aplikacji `python -m http.server 3569 --bind 127.0.0.1` i otwórz http://127.0.0.1:3569/. Na Windows z launcherem można użyć `py -m http.server 3569 --bind 127.0.0.1`. Pierwszy start wymaga pobrania WZDB. PWA i kontrola SHA-256 wymagają HTTPS albo localhost. Zwykły HTTP po adresie LAN nie wystarczy do pełnego testu.
 
@@ -46,7 +71,7 @@ python scripts/check-local-audit.py ../db http://127.0.0.1:3569/
 python scripts/check-views.py ../db http://127.0.0.1:3569/ ../zrzuty
 ```
 
-Testy 6.5.1 wymagają tej samej kopii WZDB. Do pomiaru uruchom 6.5.0 z drugiego katalogu na porcie 3568. Próby aktualizacji same tworzą serwer na wolnym porcie. Używają osobnych profili testowych i lokalnych odpowiedzi zamiast zapisu do źródła.
+Historyczne testy poniżej dotyczą katalogu 6.5.1 i wymagają tej samej kopii WZDB. Do pomiaru uruchom 6.5.0 z drugiego katalogu na porcie 3568. Próby aktualizacji same tworzą serwer na wolnym porcie. Używają osobnych profili testowych i lokalnych odpowiedzi zamiast zapisu do źródła.
 
 ```sh
 git worktree add --detach ../wz-650 01b9e2b
