@@ -111,3 +111,8 @@ Zaliczone testy Node.js (164), walidacja WZDB oraz scenariusz Chromium. Pomiar p
 
 - Słownik geo-5 obsługuje 20 zapisów dla 19 potwierdzonych nazw w siedmiu krajach. Lubbenau i Lübbenau mają wspólny wpis. Dodano aliasy Grudziądza, Bielfeld, Osnabrucku i Luedinghausen.
 - W kopii WZDB z 16.12.2026 dopasowano 217 zawodów i 2 227 udziałów. Pokrycie wzrosło z 98,31% do 99,00% po zaokrągleniu. Pozostały 93 nazwy oraz dwa oznaczenia braku nazwy.
+
+## 6.5.7 · Kolejne potwierdzone kraje i warianty pisowni
+
+- Słownik geo-6 uwzględnia kraje 20 nazw z zestawienia 6.5.6, osiem poprawek pisowni i odpowiadające im zapisy. W rankingu Zweibruecken i Zweibrücken mają wspólny wpis. Dodano RPA.
+- W kopii WZDB z 16.12.2026 dopasowano 30 zapisów źródłowych w 180 zawodach i 2 001 udziałach. Pokrycie krajów wzrosło z 99,00% do 99,62%. Pozostały 63 nazwy oraz dwa oznaczenia braku nazwy.

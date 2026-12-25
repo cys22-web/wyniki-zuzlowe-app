@@ -477,3 +477,57 @@ test("geo-5 · odmiana, literówka i warianty pisowni zachowują liczbę zawodó
   assert.equal(unknownCountry, 0);
   assert.deepEqual(index, original);
 });
+
+test("geo-6 · potwierdzone kraje obowiązują niezależnie od dyscypliny", () => {
+  const cases = {
+    Austria: ["Natschbach", "St. Johann"],
+    Dania: ["Fladbro"],
+    Rosja: ["Ussuryjsk"],
+    Finlandia: ["Kuusankoski"],
+    Francja: ["Miramont", "St. Macaire"],
+    Australia: ["North Brisbane", "Brandon", "Bowen", "Nepean"],
+    Niemcy: ["Mulmshorn", "Pfaffenhofen", "Zweibruecken"],
+    Ukraina: ["Woźniesieńsk"],
+    USA: ["Santa Maria", "Greene", "Tennessee"],
+    "Wielka Brytania": ["Swingfield"],
+    Norwegia: ["Forus", "Riska"],
+    RPA: ["Walkerville"],
+  };
+  for (const [country, tracks] of Object.entries(cases)) {
+    for (const track of tracks) {
+      for (const league of ["International", "Grasstrack", "Longtrack", "Miniżużel"]) {
+        for (const season of [2009, 2010, 2026, 2027]) {
+          const venue = L.resolve({ track, season, league });
+          assert.equal(venue.country, season >= 2010 && season <= 2026 ? country : "", track);
+        }
+      }
+    }
+  }
+  assert.equal(L.resolve({ track: "?", season: 2026, league: "Australia" }).country, "");
+});
+
+test("geo-6 · pisownia źródłowa i poprawiona wskazują ten sam tor oraz kraj", () => {
+  const { db, index, add } = make();
+  for (const [source, canonical, country] of [
+    ["Freitel", "Freital", "Niemcy"],
+    ["Natsbach", "Natschbach", "Austria"],
+    ["Częstochwa", "Częstochowa", "Polska"],
+    ["Ostrów Wlpk.", "Ostrów Wielkopolski", "Polska"],
+    ["Heuseden-Zolder", "Heusden-Zolder", "Belgia"],
+    ["Teeneesse", "Tennessee", "USA"],
+    ["Napean", "Nepean", "Australia"],
+    ["St. Macaire", "Saint Macaire", "Francja"],
+    ["Zweibruecken", "Zweibrücken", "Niemcy"],
+  ]) {
+    add(source);
+    add(canonical);
+    const venue = L.resolve(index.at(-2));
+    assert.deepEqual(venue, L.resolve(index.at(-1)), source);
+    assert.equal(venue.country, country, source);
+  }
+  const original = structuredClone(index);
+  const { rows, unknownCountry } = A.aggregate(db, index);
+  assert.deepEqual(totals(rows[0]), [18, 9, 7]);
+  assert.equal(unknownCountry, 0);
+  assert.deepEqual(index, original);
+});

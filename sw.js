@@ -1,4 +1,4 @@
-const CACHE_NAME = "wz-v6-5-6-preview";
+const CACHE_NAME = "wz-v6-5-7-preview";
 const APP_SHELL = [
   "./",
   "index.html",

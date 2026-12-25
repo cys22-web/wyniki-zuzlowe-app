@@ -3,7 +3,7 @@
 // Źródła, ograniczenia i zasady dopasowania w METODYKA.md.
 (function (root, core) {
   "use strict";
-  const version = "geo-5";
+  const version = "geo-6";
   const locations = {
     Polska: {
       Stanowice: "WZ-PL-Stanowice",
@@ -62,6 +62,7 @@
       Žarnovica: 3056589,
     },
     "Wielka Brytania": {
+      Swingfield: "WZ-GB-Swingfield",
       Thurrock: "WZ-GB-Thurrock",
       Middlesbrough: 2642607,
       Highbridge: 2646977,
@@ -153,6 +154,7 @@
       Göteborg: 2711537,
     },
     Dania: {
+      Fladbro: "WZ-DK-Fladbro",
       Fjelsted: "WZ-DK-Fjelsted",
       Holstebro: 2620046,
       Skærbæk: 2613539,
@@ -179,6 +181,8 @@
       København: 2618425,
     },
     Niemcy: {
+      Mulmshorn: "WZ-DE-Mulmshorn",
+      Pfaffenhofen: "WZ-DE-Pfaffenhofen",
       Diedenbergen: "WZ-DE-Diedenbergen",
       Neuenknick: "WZ-DE-Neuenknick",
       Geising: "WZ-DE-Geising",
@@ -263,6 +267,8 @@
       Verona: 3164527,
     },
     Austria: {
+      Natschbach: "WZ-AT-Natschbach",
+      "St. Johann": "WZ-AT-St-Johann",
       Mureck: 2771010,
       "Wiener Neustadt": 2761353,
       Wien: 2761369,
@@ -292,6 +298,8 @@
       Zolder: 2783197,
     },
     Francja: {
+      Miramont: "WZ-FR-Miramont",
+      "Saint Macaire": "WZ-FR-Saint-Macaire",
       Tayac: "WZ-FR-Tayac",
       "Lamothe-Landerron": "WZ-FR-Lamothe-Landerron",
       Mâcon: 2996882,
@@ -302,6 +310,7 @@
       "La Réole": 3006979,
     },
     Finlandia: {
+      Kuusankoski: "WZ-FI-Kuusankoski",
       Hyvinkää: 656913,
       Forssa: 659935,
       Haapajärvi: 659681,
@@ -316,6 +325,8 @@
       Kouvola: 650859,
     },
     Norwegia: {
+      Forus: "WZ-NO-Forus",
+      Riska: "WZ-NO-Riska",
       Mjosa: "WZ-NO-Mjosa",
       Elgane: "WZ-NO-Elgane",
       Skien: 3139075,
@@ -327,12 +338,14 @@
       Elverum: 3158300,
     },
     Ukraina: {
+      Woźniesieńsk: "WZ-UA-Wozniesiensk",
       Chervonohrad: 710554,
       Lviv: 702550,
       Odesa: 698740,
       Rivne: 695594,
     },
     Rosja: {
+      Ussuryjsk: "WZ-RU-Ussuryjsk",
       Tolyatti: 482283,
       Vladivostok: 2013348,
       Balakovo: 579492,
@@ -359,6 +372,10 @@
       "Santa Rosa": 3835994,
     },
     Australia: {
+      "North Brisbane": "WZ-AU-North-Brisbane",
+      Brandon: "WZ-AU-Brandon",
+      Bowen: "WZ-AU-Bowen",
+      Nepean: "WZ-AU-Nepean",
       "Albury-Wodonga": "WZ-AU-Albury-Wodonga",
       Gillman: "AU-SA-5013-Gillman",
       Neerabup: "AU-WA-6031-Neerabup",
@@ -396,6 +413,9 @@
       "Palmerston North": 2185018,
     },
     USA: {
+      "Santa Maria": "WZ-US-Santa-Maria",
+      Greene: "WZ-US-Greene",
+      Tennessee: "WZ-US-Tennessee",
       Auburn: "WZ-US-Auburn",
       "City of Industry": "WZ-US-City-of-Industry",
       Owego: 5130273,
@@ -406,6 +426,9 @@
       Bakersfield: 5325738,
       Victorville: 5406222,
       Ventura: 5405878,
+    },
+    RPA: {
+      Walkerville: "WZ-ZA-Walkerville",
     },
     Rumunia: {
       Sibiu: 667268,
@@ -436,6 +459,15 @@
   const key = core.canonicalTrackKey;
   const aliases = new Map(
     Object.entries({
+      Freitel: "Freital",
+      Natsbach: "Natschbach",
+      Częstochwa: "Częstochowa",
+      "Ostrów Wlpk.": "Ostrów Wielkopolski",
+      "Heuseden-Zolder": "Zolder",
+      Teeneesse: "Tennessee",
+      Napean: "Nepean",
+      "St. Macaire": "Saint Macaire",
+      Zweibruecken: "Zweibrücken",
       Grudziądza: "Grudziądz",
       Bielfeld: "Bielefeld",
       Osnabrucku: "Osnabrück",

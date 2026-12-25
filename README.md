@@ -40,20 +40,22 @@ W 6.5.5 uzupełniono kraje dziesięciu torów na podstawie potwierdzonych przypi
 
 W 6.5.6 uzupełniono kraje kolejnych 19 nazw torów. W rankingu zapis „Grudziądza” odpowiada Grudziądzowi, a „Lubbenau” i „Lübbenau” są liczone razem. Filtr toru nadal korzysta z oryginalnego zapisu.
 
-## Weryfikacja i powrót z 6.5.6
+W 6.5.7 ranking uwzględnia m.in. Swingfield w Wielkiej Brytanii, Saint Macaire we Francji, Forus w Norwegii i Zweibrücken w Niemczech. Połączenie pisowni „St. Macaire” i „Saint Macaire” daje jeden tor. W wynikach i filtrach pozostają oryginalne zapisy.
+
+## Weryfikacja i powrót z 6.5.7
 
 W katalogu źródłowym uruchom poniższe polecenia. Testy przeglądarkowe są osobne, wymagają Pythona 3.12 z Playwright i Chromium w /usr/bin/chromium. Generują dane testowe w pamięci, uruchamiają własny serwer na localhost i stosują tymczasowe profile. Próba aktualizacji korzysta z osobnego katalogu poprzedniego wydania.
 
 ```sh
 npm run check
 node --test tests/activity.test.js tests/compare-inputs-regression.test.js
-git worktree add --detach ../wz-655 932b8a4
-python scripts/check-activity.py views ../zrzuty-656
-python scripts/check-activity.py upgrade ../zrzuty-656 ../wz-655
-python scripts/check-activity.py bench ../zrzuty-656
+git worktree add --detach ../wz-656 bc24b66
+python scripts/check-activity.py views ../zrzuty-657
+python scripts/check-activity.py upgrade ../zrzuty-657 ../wz-656
+python scripts/check-activity.py bench ../zrzuty-657
 ```
 
-Aby cofnąć lokalną aktualizację, uruchom serwer z katalogu 6.5.5 pod tym samym adresem i portem. Otwórz aplikację online i poczekaj na wymianę powłoki. Sprawdź wersję i ulubionych. Nie usuwaj danych witryny ani IndexedDB. Nie ma migracji formatu bazy lub zapisów użytkownika. Osobny adres albo profil przeglądarki ma osobny magazyn danych.
+Aby cofnąć lokalną aktualizację, uruchom serwer z katalogu 6.5.6 pod tym samym adresem i portem. Otwórz aplikację online i poczekaj na wymianę powłoki. Sprawdź wersję i ulubionych. Nie usuwaj danych witryny ani IndexedDB. Nie ma migracji formatu bazy lub zapisów użytkownika. Osobny adres albo profil przeglądarki ma osobny magazyn danych.
 
 ## Profil zawodnika od 6.5.1
 
