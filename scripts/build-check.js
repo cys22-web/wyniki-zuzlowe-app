@@ -6,7 +6,7 @@ const vm = require("node:vm");
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
-for (const file of ["app-core.js", "data-quality.js", "data-quality-worker.js", "db-update.js", "app.js", "sw.js"]) {
+for (const file of ["ui.js", "theme.js", "app-core.js", "data-quality.js", "data-quality-worker.js", "db-update.js", "app.js", "sw.js"]) {
   new vm.Script(read(file), { filename: file });
 }
 
@@ -54,7 +54,7 @@ const comparisonOrder = ["commonEvents", "cmpResultsA", "cmpResultsB", "cmpOvera
   .map((id) => html.indexOf(`id="${id}"`));
 assert.ok(comparisonOrder.every((position) => position >= 0));
 assert.ok(comparisonOrder.every((position, index) => index === 0 || position > comparisonOrder[index - 1]));
-assert.match(style, /@media\(max-width:620px\)\{\.cmpResultLists\{grid-template-columns:1fr\}/);
+assert.match(style, /body\s+\.cmpResultLists\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
 
 const core = require(path.join(root, "app-core.js"));
 assert.equal(core.normalizeRoute({ view: "player", playerKey: "bartosz zmarzlik" }).view, "player");
@@ -71,7 +71,13 @@ assert.match(serviceWorker, /clients\.claim/);
 assert.match(serviceWorker, /app-core\.js/);
 assert.match(serviceWorker, /data-quality\.js/);
 assert.match(serviceWorker, /data-quality-worker\.js/);
-assert.match(serviceWorker, /wz-v5-2-2-/);
+const { version } = require("../package.json");
+assert.match(version, /^\d+\.\d+\.\d+$/);
+assert.ok(html.includes(`class="appVersion">v${version}</span>`), "Header version mismatch");
+assert.ok(html.includes(`Wersja ${version} •`), "Footer version mismatch");
+assert.equal(JSON.parse(read("manifest.webmanifest")).name, `Wyniki Żużlowe v${version}`);
+const cacheName = serviceWorker.match(/const CACHE_NAME = "([^"]+)"/)?.[1];
+assert.ok(cacheName?.startsWith(`wz-v${version.replaceAll(".", "-")}-`), "Cache version mismatch");
 assert.match(app, /eventDateForRow/);
 assert.match(app, /S\(row\[0\]\)\],key=/);
 assert.doesNotMatch(app, /S\(row\[13\]\)\],key=/);

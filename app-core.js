@@ -423,9 +423,12 @@
       team: new Map(),
       competition: new Map(),
     };
+    const knownKeys = {track:new Map(),team:new Map(),competition:new Map()};
     const addAggregate = (type, value, event, filters) => {
       const display = String(value || "").trim();
-      const key = type === "track" ? canonicalTrackKey(display) : type === "team" ? canonicalTeamKey(display) : normalize(display);
+      const cache = knownKeys[type];
+      if (!cache.has(display)) cache.set(display, type === "track" ? canonicalTrackKey(display) : type === "team" ? canonicalTeamKey(display) : normalize(display));
+      const key = cache.get(display);
       if (!key) return;
       let entry = aggregates[type].get(key);
       if (!entry) {
@@ -440,11 +443,12 @@
     for (const event of events) {
       const title = String(event?.title || event?.competition || event?.league || "Wydarzenie");
       const searchText = String(event?.searchText || [title, event?.track, event?.league, event?.round].filter(Boolean).join(" "));
+      const titleKey = normalize(title);
       index.push({
         type: "event",
         display: title,
-        key: normalize(title),
-        searchKeys: [normalize(title), normalize(`${event?.competition || ""} ${event?.track || ""}`), normalize(searchText)],
+        key: titleKey,
+        searchKeys: [titleKey, normalize(`${event?.competition || ""} ${event?.track || ""}`), normalize(searchText)],
         eventKey: String(event?.key || ""),
         season: String(event?.season || ""),
         meta: [event?.eventDate, event?.track, event?.league, event?.round].filter(Boolean).join(" • "),
@@ -470,6 +474,7 @@
   function globalSearchTier(entry, query, allowFuzzy = true) {
     let best = null;
     for (const key of [...new Set([entry?.key, ...(entry?.searchKeys || [])].filter(Boolean))]) {
+      if (!allowFuzzy && !key.includes(query)) continue;
       const tier = searchTier({ key, tokens: key.split(" ") }, query, allowFuzzy);
       if (!tier) continue;
       if (!best || tier[0] < best[0] || (tier[0] === best[0] && tier[1] < best[1])) best = tier;
@@ -1216,7 +1221,7 @@
         view: "player",
         playerKey: playerDeepLinkKey(route.playerKey),
       };
-      if (["stats", "threshold"].includes(route.profileView)) playerRoute.profileView = route.profileView;
+      if (["form", "stats", "threshold"].includes(route.profileView)) playerRoute.profileView = route.profileView;
       if (route.threshold !== undefined && route.threshold !== null && route.threshold !== "") playerRoute.threshold = route.threshold;
       for (const field of ["season", "league", "leagueFamily", "competition", "track"]) {
         if (route[field]) playerRoute[field] = route[field];

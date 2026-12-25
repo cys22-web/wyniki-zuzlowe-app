@@ -1,0 +1,13 @@
+df1f6e0647d6d87fa98c7d64fbb59a7807e05ef0  app-core.js
+57064cd1f33ec5f8647e493804a4e73b4c1763b2  app.js
+b73545cbd7b213c87fb2a195ed0cb6be29451729  data-quality-worker.js
+df43ba88b3230f6ecff216689f721b5ea2778f99  data-quality.js
+ed4450dad35825a3faacb734bef1e1cc2efb2509  db-update.js
+7f074f4fd3c7c81451c03590d89cb6fefebf9cc9  icon-192.png
+99d3dca7975e476e1c83bb499bde9a0eb2f23484  icon-512.png
+ffc460b1fb6f855813ac8e89ee3ba9c9ef087f92  index.html
+40b7b5688992fa6cced063138d5d54982613dd44  manifest.webmanifest
+bd00ae34322dc805f050a2ce0f762c6833e61a7e  style.css
+b688c77e2b3765541dbf2b1acadae9df377b3d80  sw.js
+32b9bda2e9a15ef4b94c42a3444380774501b2e1  theme.js
+3623bd0419bf23ac5aabef8c0c5f4b10eb2d5ac2  ui.js

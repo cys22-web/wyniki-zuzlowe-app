@@ -80,7 +80,7 @@ test("service-worker controller change performs at most one guarded reload", asy
   handlers.controllerchange();
   handlers.controllerchange();
   assert.equal(reloads, 1);
-  assert.equal(storage.get("wz-pwa-controller-reload-v522"), "1");
+  assert.equal(storage.get(`wz-pwa-controller-reload-v${require("../package.json").version.replaceAll(".", "")}`), "1");
 });
 
 test("stage A profile exposes track history and filtered form ranges", () => {
@@ -134,8 +134,8 @@ test("event discovery exposes shared quick filters, sorting and route state", ()
   assert.match(app, /CORE\.eventFilterFacets\(eventIndex,filters\)/);
   assert.match(app, /eventTimeMode/);
   assert.match(app, /eventSort:filters\.sort==='newest'\?'':filters\.sort/);
-  assert.match(css, /\.eventQuickGroups>div\{min-width:0\}/);
-  assert.match(css, /\.eventChips\{[^}]*max-width:100%/);
+  assert.match(css.replace(/\s/g, ""), /\.eventQuickGroups>div\{min-width:0;?\}/);
+  assert.match(css.replace(/\s/g, ""), /\.eventChips\{[^}]*max-width:100%/);
 });
 
 test("optional route controls restore as empty values instead of the text undefined", () => {

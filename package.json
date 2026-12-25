@@ -1,8 +1,9 @@
 {
   "name": "wyniki-zuzlowe-app",
-  "version": "5.2.2",
+  "version": "6.0.0",
   "private": true,
   "scripts": {
+    "check": "npm run build && npm test",
     "test": "node --test tests/*.test.js",
     "build": "node scripts/build-check.js",
     "verify:wzdb": "node scripts/verify-wzdb.js",

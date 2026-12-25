@@ -1,8 +1,10 @@
-const CACHE_NAME = "wz-v5-2-2-20260905-authorship-rights";
+const CACHE_NAME = "wz-v6-0-0-preview3";
 const APP_SHELL = [
   "./",
   "index.html",
   "style.css",
+  "theme.js",
+  "ui.js",
   "app-core.js",
   "data-quality.js",
   "data-quality-worker.js",
@@ -27,7 +29,7 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+        Promise.all(keys.filter((key) => key.startsWith("wz-v") && key !== CACHE_NAME).map((key) => caches.delete(key)))
       )
       .then(() => self.clients.claim())
   );
@@ -80,7 +82,7 @@ self.addEventListener("fetch", (event) => {
       url.pathname.endsWith("data-quality.js") ||
       url.pathname.endsWith("data-quality-worker.js") ||
       url.pathname.endsWith("db-update.js") ||
-      url.pathname.endsWith("style.css") ||
+      url.pathname.endsWith("theme.js") || url.pathname.endsWith("ui.js") || url.pathname.endsWith("style.css") ||
       url.pathname.endsWith("manifest.webmanifest"))
   ) {
     event.respondWith(networkFirst(event.request));
