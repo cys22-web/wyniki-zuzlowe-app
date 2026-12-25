@@ -2,7 +2,7 @@
 // Źródła, ograniczenia i zasady dopasowania w METODYKA.md.
 (function (root, core) {
   "use strict";
-  const version = "geo-2";
+  const version = "geo-3";
   const locations = {
     Polska: {
       Rędziny: 3087256,
@@ -470,6 +470,27 @@
   const mini = new Set(
     ["Toruń", "Bydgoszcz", "Częstochowa", "Gdańsk", "Rybnik"].map(key),
   );
+  // Tylko te dwa miasta mają równoległe wpisy w Australii i Wielkiej Brytanii.
+  const britishLeagues = new Set([
+    "wielka brytania", "championship", "premiership", "national league",
+  ]);
+  function disambiguate(ev, base) {
+    const [, city, suffix] = /^(ipswich|newcastle)(?: \((aus|gbr|australia)\))?$/.exec(key(base)) || [];
+    if (!city) return null;
+    const league = core.filterLabel(ev.league);
+    const home = core.filterLabel(ev.home);
+    const british =
+      britishLeagues.has(league) ||
+      (league === "sparing" &&
+        ((city === "ipswich" && home === "ipswich witches") ||
+          (city === "newcastle" && home === "newcastle diamonds"))) ||
+      (league === "miniżużel" &&
+        core.filterLabel(ev.competition) === "british youth championship");
+    const gb = british || suffix === "gbr";
+    const au = league === "australia" || suffix === "aus" || suffix === "australia";
+    if (gb === au) return { city, country: "" };
+    return { city, country: au ? "Australia" : "Wielka Brytania" };
+  }
   function resolver(records) {
     const index = new Map();
     for (const entry of records) {
@@ -480,7 +501,8 @@
     return (ev) => {
       const raw = String(ev.track || "").trim();
       const base = raw.replace(/\s+(?:[·–-]\s*)?\(?minitor\)?$/iu, "").trim();
-      const name = aliases.get(key(base)) || base;
+      const hint = disambiguate(ev, base);
+      const name = hint?.city || aliases.get(key(base)) || base;
       const k = key(name);
       if (
         !/\p{L}/u.test(k) ||
@@ -490,8 +512,10 @@
       )
         return { track: "", label: "", country: "" };
       const matches = (index.get(k) || []).filter(
-        (r) => ev.season >= r.from && ev.season <= r.to,
+        (r) => ev.season >= r.from && ev.season <= r.to &&
+          (!hint || r.country === hint.country),
       );
+      if (hint && !matches.length) return { track: "", label: "", country: "" };
       const countries = new Set(matches.map((r) => r.country));
       // Dwa różne miejsca pod tą samą nazwą nie identyfikują obiektu.
       if (new Set(matches.map((r) => r.id).filter(Boolean)).size > 1)
@@ -499,9 +523,12 @@
       const isMini =
         base !== raw ||
         (mini.has(k) && core.filterLabel(ev.league) === "miniżużel");
-      const label = matches[0]?.track || name;
+      let label = matches[0]?.track || name;
+      if (hint) label += hint.country === "Australia" ? " (AUS)" : " (GBR)";
+      if (k === "newcastle upon tyne" && matches[0]?.country === "Wielka Brytania")
+        label = "Newcastle (GBR)";
       return {
-        track: isMini ? k + " · minitor" : k,
+        track: key(label) + (isMini ? " · minitor" : ""),
         label: isMini ? label + " · minitor" : label,
         country: countries.size === 1 ? [...countries][0] : "",
       };

@@ -343,3 +343,46 @@ test("zweryfikowane nazwy miejsc i aliasy korzystają z lokalizacji niezależnie
     );
   }
 });
+
+test("Ipswich i Newcastle · kraj z oznaczenia toru lub rozgrywek", () => {
+  for (const track of ["Ipswich", "Newcastle"]) {
+    const venue = (league, suffix = "", season = 2026) =>
+      L.resolve({ track: track + suffix, league, season });
+    for (const league of ["Premiership", " Championship ", "National League", "Wielka Brytania"])
+      assert.equal(venue(league).country, "Wielka Brytania");
+    assert.equal(venue("Australia").country, "Australia");
+    assert.deepEqual(venue("Australia"), venue("International", " (aus)"));
+    assert.deepEqual(venue("Premiership"), venue("", " (GBR)"));
+    for (const missing of [
+      venue("International"), venue("Sparing"), venue("Miniżużel"),
+      venue("Australia", " (GBR)"), venue("Championship", " (AUS)"),
+      venue("Championship", "", 2009), venue("Australia", " (AUS)", 2027),
+    ]) assert.deepEqual(missing, { track: "", label: "", country: "" });
+  }
+  assert.equal(L.resolve({ track: "Inny", season: 2026, league: "Championship" }).country, "");
+});
+
+test("dwa kraje i osobne tory mimo tych samych nazw w rankingu", () => {
+  const { db, index, add } = make();
+  for (const track of ["Ipswich", "Newcastle"]) {
+    add(track, [0], "2026", "", "Championship");
+    add(track, [0], "2026", "", "Australia");
+    add(track + " (AUS)");
+  }
+  add("Newcastle upon Tyne");
+  const { rows } = A.aggregate(db, index);
+  assert.deepEqual(totals(rows[0]), [7, 4, 2]);
+  assert.deepEqual(A.groups(rows[0], "tracks").map(g => g.label).sort(),
+    ["Ipswich (AUS)", "Ipswich (GBR)", "Newcastle (AUS)", "Newcastle (GBR)"]);
+});
+
+test("dokładna identyfikacja sparingów i miniżużla w Wielkiej Brytanii", () => {
+  const country = (track, league, home, competition) =>
+    L.resolve({ track, league, home, competition, season: 2017 }).country;
+  assert.equal(country("Ipswich", "Sparing", "Ipswich Witches"), "Wielka Brytania");
+  assert.equal(country("Newcastle", "Sparing", "Newcastle Diamonds"), "Wielka Brytania");
+  assert.equal(country("Ipswich", "Miniżużel", "", "British Youth Championship"), "Wielka Brytania");
+  assert.equal(country("Ipswich", "Sparing", "Newcastle Diamonds"), "");
+  assert.equal(country("Ipswich", "Miniżużel", "", "Youth Championship"), "");
+  assert.equal(country("Ipswich", "International", "Ipswich Witches"), "");
+});

@@ -95,3 +95,9 @@ Zaliczone testy Node.js (164), walidacja WZDB oraz scenariusz Chromium. Pomiar p
 - Berwick jest rozpoznawany jako Berwick-upon-Tweed w Wielkiej Brytanii, a Gillman jako tor w Australii Południowej. Uzupełniono dodatkowe lokalizacje i warianty pisowni, m.in. dla Gorzowa, Middlesbrough, Holstebro, Norrköping i Žarnovicy.
 - Zaktualizowano słownik offline do geo-2. W sprawdzonej kopii WZDB 94 dodatkowe etykiety otrzymały kraj. Pokrycie udziałów wzrosło z 78,85% do 92,74%. Przy wieloznaczności układ rankingu nadal wskazuje braki.
 - Zmieniono numer wersji powłoki PWA i sprawdzono aktualizację z 6.5.2, ponowny start offline oraz zachowanie ustawień.
+
+## 6.5.4 · Ipswich i Newcastle
+
+- Słownik geo-3 rozróżnia tory w Wielkiej Brytanii i Australii. Obsługuje też wariant Ipswich (AUS). Bez jednoznacznego wskazania zachowuje brak dopasowania.
+- W kopii WZDB z 16.12.2026 dopasowano 504 zawody i 7008 udziałów. Pokrycie krajów wzrosło z 92,74% do 94,91%. Pozostało 125 nazw i dwa oznaczenia braków.
+- Oryginalne dane, filtry źródłowe i format WZDB pozostały bez zmian.
