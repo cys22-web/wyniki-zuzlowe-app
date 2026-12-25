@@ -43,3 +43,17 @@ test("track identity and competition country are conservative", () => {
   assert.equal(stats.country("NIemcy"), "Niemcy");
   assert.equal(stats.compare(null, 4, "asc"), 1);
 });
+test("age requires a real date and accounts for birthdays", () => {
+  assert.equal(stats.age("2004-09-10", "2026-09-09"), 21);
+  assert.equal(stats.age("2004-09-10", "2026-09-10"), 22);
+  for (const d of ["", "2026", "2026-02-29"])
+    assert.equal(stats.age("2004-09-10", d), null);
+});
+test("ties use display precision, unknown values cannot win", () => {
+  const items = [null, 1, 1.001, 0].map((avg, pid) => ({ pid, avg }));
+  assert.deepEqual(
+    stats.ranking(items, "avg").map((r) => r.place),
+    [1, 1, 3],
+  );
+  assert.equal(items[1].place, undefined);
+});

@@ -39,3 +39,15 @@ Zaliczone testy Node.js (154), walidacja WZDB oraz scenariusz Chromium. Pomiar p
     profile 210.70000000006985
     filter 68.90000000002328
     compare 354.5999999999767
+
+## 6.3.0 · Rankingi zawodników
+
+Dwanaście miar, okresy formy, kontrola dat, narodowość, wiek w dniu zawodów, minima, remisy i powrót z profilu. Obliczenia w partiach, do czterech lokalnych zestawów wyników. Po próbie Chromium poprawiono inicjalizację modułu i usunięto konflikt nazw w obliczeniach.
+
+Zaliczone testy Node.js (156), walidacja WZDB oraz scenariusz Chromium. Pomiar pojedynczej próby w ms (zmienne obciążenie)
+
+    ready ms 4785 23199
+    search 99.5
+    profile 145.39999999990687
+    filter 52.300000000046566
+    compare 416.39999999990687

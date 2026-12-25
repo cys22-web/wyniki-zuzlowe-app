@@ -713,7 +713,7 @@ const _currentRouteDataQuality=currentRoute;currentRoute=function(){return !$('d
 const _captureViewContextDataQuality=captureViewContext;captureViewContext=function(){const context=_captureViewContextDataQuality();if(context.route.view==='data-quality')Object.assign(context,{controls:controlValues(['dqSeason','dqConfidence','dqCategory','dqLeague','dqTrack','dqSort']),dataQualityShown});return context};
 const _applyRouteDataQuality=applyRoute;applyRoute=async function(route,context=null){const next=CORE.normalizeRoute(route);if(next.view!=='data-quality')return await _applyRouteDataQuality(route,context);routeApplying=true;try{const season=context?.controls&&Object.hasOwn(context.controls,'dqSeason')?context.controls.dqSeason:undefined;await openDataQuality({historyUpdate:false,season});if(context?.controls){setControlValues(context.controls);dataQualityShown=Math.max(80,Number(context.dataQualityShown)||80);renderDataQuality()}}finally{routeApplying=false}if(context)await restoreScroll(context.scrollY)};
 
-const _activateDBDataQuality=activateDB;activateDB=async function(db){dataQualityReport=null;dataQualityHash='';dataQualityScope=null;hideDataQuality();return await _activateDBDataQuality(db)};
+const _activateDBDataQuality=activateDB;activateDB=async function(db){resetExplore();dataQualityReport=null;dataQualityHash='';dataQualityScope=null;hideDataQuality();return await _activateDBDataQuality(db)};
 
 $('dataQualityBtn').onclick=()=>void openDataQuality();
 $('dataQualityBack').onclick=()=>{if(history.length>1)history.back();else void applyRoute({view:'home'})};

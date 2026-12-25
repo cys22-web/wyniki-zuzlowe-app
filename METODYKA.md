@@ -10,3 +10,6 @@ Indeksy i filtry zachowują kolejność sezonu, znanej daty i wiersza WZDB. Gdy 
 
 ## Tory
 Nazwa toru pozostaje źródłowa. W zestawieniu odróżniamy miniżużel, longtrack, grasstrack i galę lodową według pola ligi. Nie rozszerzamy słownika aliasów. Jeżeli ten sam zapis źródłowy oznacza różne obiekty i nie ma ich identyfikatora, rozróżnienie wymaga uzupełnienia źródła. Kraj w filtrach to wyłącznie nazwa kraju rozpoznana w polu ligi, nie dowód położenia toru. Pięć startów to granica ostrzeżenia o małej próbie, bez gwarancji reprezentatywności.
+
+## Rankingi
+Klasyfikacja następuje po filtrach dat, zawodów i osób. Progi dotyczą całej wybranej próby, forma wymaga N ostatnich wyników z punktami. Zmiana sezonów działa jako przedział domknięty. Dla wieku do 21 włącznie i od 22 lat sprawdzamy pełne daty, bez szacowania. Oznaczamy datę starszą niż 365 dni lub brak daty mogący zmienić kolejność. Odchylenie porządkujemy rosnąco dla minimum dwóch liczbowych startów. Miejsca ex aequo według wyświetlanej precyzji (1, 1, 3), pozostałe działania na wartościach przed zaokrągleniem. Zestawienia są lokalne i wygasają po zmianie bazy.
