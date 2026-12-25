@@ -46,20 +46,27 @@ W 6.5.8 w rankingu torów Masarna i Avesta są liczone razem jako Avesta (Szwecj
 
 W 6.5.9 uzupełniono kraje dla 59 nazw z raportu 6.5.8. Ranking łączy 15 wariantów z istniejącymi wpisami. Oznaczenia „?” i „#N/A” zachowują udział w zawodach, ale nie zwiększają liczby torów ani krajów.
 
-## Weryfikacja i powrót z 6.5.9
+## Rankingi i lokalizacje w 6.6.0
 
-W katalogu źródłowym uruchom poniższe polecenia. Testy przeglądarkowe są osobne, wymagają Pythona 3.12 z Playwright i Chromium w /usr/bin/chromium. Generują dane testowe w pamięci, uruchamiają własny serwer na localhost i stosują tymczasowe profile. Próba aktualizacji korzysta z osobnego katalogu poprzedniego wydania.
+- W **Rankingach** wybierz **Kraj rozegrania zawodów**, aby filtrować według położenia toru. **Kraj rozgrywek** nadal odczytuje oznaczenie ligi lub cyklu.
+- Wpisz nazwę w polu **Szukaj toru**, a następnie wybierz **Rozpoznany tor**. Wyszukanie Masarny podpowiada Avestę. Ipswich w Australii i Wielkiej Brytanii ma osobne pozycje.
+- **Kopiuj link** zapisuje wybraną klasyfikację i aktywne filtry w adresie. Link otwiera ranking na bazie dostępnej w danej przeglądarce.
+- W **Jakości danych** otwórz **Braki lokalizacji w całej bazie**. Z listy możesz przejść do wyników zawodów lub pobrać cały raport w CSV. Lista korzysta z aktualnie wczytanej bazy.
+
+## Weryfikacja i powrót z 6.6.0
+
+Testy przeglądarkowe wymagają Pythona z Playwright i Chromium w `/usr/bin/chromium`. Korzystają z osobnych profili i lokalnych danych testowych.
 
 ```sh
 npm run check
-node --test tests/activity.test.js tests/compare-inputs-regression.test.js
-git worktree add --detach ../wz-658 bc73785
-python scripts/check-activity.py views ../zrzuty-659
-python scripts/check-activity.py upgrade ../zrzuty-659 ../wz-658
-python scripts/check-activity.py bench ../zrzuty-659
+python scripts/check-activity.py ranking-links ../zrzuty-660
+git worktree add --detach ../wz-659 1cb4452
+python scripts/check-activity.py upgrade ../zrzuty-660 ../wz-659
+git worktree add --detach ../wz-522 76c5009
+python scripts/check-upgrade.py ../wz-522 . ../katalog-z-kopia-wzdb
 ```
 
-Aby cofnąć lokalną aktualizację, uruchom serwer z katalogu 6.5.8 pod tym samym adresem i portem. Otwórz aplikację online i poczekaj na wymianę powłoki. Sprawdź wersję i ulubionych. Nie usuwaj danych witryny ani IndexedDB. Nie ma migracji formatu bazy lub zapisów użytkownika. Osobny adres albo profil przeglądarki ma osobny magazyn danych.
+W razie problemu z wdrożeniem produkcyjnym przywróć poprzednie wdrożenie na tej samej domenie w panelu Vercel. Przy próbie lokalnej podmień katalog serwera, zachowując adres i port. Po wymianie powłoki sprawdź wersję i ulubionych. Zachowaj IndexedDB oraz dane witryny.
 
 ## Profil zawodnika od 6.5.1
 

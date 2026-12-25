@@ -20,6 +20,47 @@
       (!f.track || stats.trackKey(ev) === f.track)
     );
   }
+  function matchesVenue(venue, filters) {
+    return (!filters.venueCountry || venue.country === filters.venueCountry) &&
+      (!filters.venueTrack || venue.track === filters.venueTrack);
+  }
+  function venueOptions(index, resolve = locations.resolve) {
+    const countries = new Set(), tracks = new Map();
+    for (const event of index) {
+      const venue = resolve(event);
+      if (venue.country) countries.add(venue.country);
+      if (!venue.track) continue;
+      if (!tracks.has(venue.track))
+        tracks.set(venue.track, {
+          key: venue.track,
+          label: venue.label,
+          names: new Set([core.canonicalTrackKey(venue.label)]),
+        });
+      tracks.get(venue.track).names.add(core.canonicalTrackKey(event.track));
+    }
+    return {
+      countries: [...countries].sort(collator.compare),
+      tracks: [...tracks.values()].sort((a, b) => collator.compare(a.label, b.label)),
+    };
+  }
+  function missingLocations(index, resolve = locations.resolve) {
+    const issues = [];
+    for (const event of index) {
+      const venue = resolve(event);
+      if (venue.track && venue.country) continue;
+      issues.push({
+        eventKey: event.key,
+        season: event.season,
+        date: event.eventDate,
+        title: event.title,
+        track: event.track,
+        league: event.league,
+        round: event.round,
+        reason: !venue.track ? "Tor i kraj nieustalone" : "Kraj nieustalony",
+      });
+    }
+    return issues;
+  }
   function* scan(db, index, f = {}, resolve = locations.resolve) {
     const people = new Map(),
       seen = new Set();
@@ -30,11 +71,12 @@
       if (!matches(ev, f)) continue;
       const occurrence = ev.season + ":" + ev.eventIndex;
       if (seen.has(occurrence)) continue;
+      const venue = resolve(ev);
+      if (!matchesVenue(venue, f)) continue;
       seen.add(occurrence);
       const [start, count] = db.events[ev.season][ev.eventIndex],
         rows = db.years[ev.season];
       const participants = new Set(),
-        venue = resolve(ev),
         item = { ev, venue };
       for (let j = start; j < start + count; j++) {
         const pid = rows[j][0];
@@ -158,7 +200,7 @@
       }
     };
   }
-  const api = { metrics, active, scan, aggregate, order, groups, createCache };
+  const api = { metrics, active, scan, aggregate, order, groups, createCache, matchesVenue, venueOptions, missingLocations };
   if (typeof module === "object") module.exports = api;
   root.WZActivity = api;
 })(

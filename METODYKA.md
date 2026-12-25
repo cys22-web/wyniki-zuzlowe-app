@@ -41,6 +41,10 @@ Dla sumy drużyny pomijamy jawne oznaczenia braku startu i zastępstwa (NS, Z/Z,
 
 **Różne kraje.** WZDB v4 nie podaje zweryfikowanego kraju obiektu. Używamy lokalnego słownika lokalizacji `geo-8` ograniczonego do sezonów 2010–2026. Poszczególne wpisy mają domknięty zakres obowiązywania. Poza zakresem potwierdzenia nie przenosimy współczesnych granic na inne sezony. Przy rozbieżnych wskazaniach lub bez rozpoznania pokazujemy „Kraj nieustalony”. Narodowość zawodnika nie rozstrzyga lokalizacji. Wyjątek dotyczący danych rozgrywek i gospodarzy opisano poniżej. Lista krajów obejmuje rozpoznaną część historii. Grupy braków są dostępne po kliknięciu liczby, także zera. W całym okresie każda jednostka liczy się raz. Suma udziałów w grupach z brakami odpowiada liczbie zawodów zawodnika.
 
+### Filtrowanie lokalizacji w rankingach
+
+Od 6.6.0 **Kraj rozegrania zawodów** korzysta z rozpoznanej lokalizacji toru. **Kraj rozgrywek** korzysta z oznaczenia w WZDB. Gdy wybierzesz oba filtry, zawody muszą spełnić oba kryteria. Filtr **Rozpoznany tor** obejmuje potwierdzone warianty nazw przypisane do tego samego obiektu. Filtr **Tor w danych źródłowych** pozwala zawęzić ranking do pojedynczego zapisu. Braki lokalizacji są widoczne w Jakości danych dla całej wczytanej bazy.
+
 ### Źródło lokalizacji i ograniczenia
 
 Głównym źródłem przypisań miejscowość–państwo jest [GeoNames](https://www.geonames.org/) na licencji [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Wybrano część rekordów z pliku cities500.json dystrybucji [geonamescache 3.0.2](https://pypi.org/project/geonamescache/3.0.2/). Nazwy i państwa dostosowano do polskiego interfejsu. Każdy identyfikator liczbowy w tabeli locations.js jest identyfikatorem GeoNames. Rekord można sprawdzić pod adresem `https://www.geonames.org/ID/`, zastępując ID liczbą z tabeli. Słownik zawiera 430 wpisów dla 428 etykiet w 29 krajach oraz jawne aliasy. Identyfikatory tekstowe dla Gillman (SA 5013), Neerabup (WA 6031) i Undera (VIC 3629) pochodzą z [Australian Postcodes](https://github.com/matthewproctor/australianpostcodes/blob/6d2648785d9829ee796dd462ce7ab97d91e380bd/australian_postcodes.csv).

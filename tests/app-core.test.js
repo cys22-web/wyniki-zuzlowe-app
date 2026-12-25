@@ -1083,3 +1083,20 @@ test("alias audit classifies typography as HIGH and spelling as REVIEW", () => {
   assert.equal(candidates.find(item => item.variantA === "Heusden Zolder" && item.variantB === "Heusden-Zolder")?.confidence, "HIGH");
   assert.ok(candidates.some(item => item.confidence === "REVIEW" && [item.variantA, item.variantB].includes("Heuseden-Zolder")));
 });
+
+test("link do rankingu zachowuje filtry i usuwa je przy przejściu do profilu", () => {
+  const route = {
+    view: "rankings",
+    filters: {
+      metric: "tracks", span: "range", first: "2020", last: "2026",
+      venueCountry: "Wielka Brytania", venueTrack: "ipswich (gbr)",
+      league: "Championship", country: "Wielka Brytania",
+    },
+  };
+  const url = core.urlForRoute("https://example.test/?player=anna&track=Avesta#old", route);
+  assert.deepEqual(core.routeFromUrl(url), route);
+  const player = core.formatPlayerUrl(url, "Jan Kowalski");
+  assert.deepEqual(core.routeFromUrl(player), { view: "player", playerKey: "jan kowalski" });
+  assert.doesNotMatch(player, /rank\./);
+  assert.deepEqual(core.routeFromUrl(url + "&rank.unexpected=injected"), route);
+});

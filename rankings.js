@@ -28,6 +28,7 @@ function leaveHub(action) {
     if (hub.contains(trigger)) trigger.focus({ preventScroll: true });
     hub.scrollTop = top;
     $("returnExplore").hidden = true;
+    if ($("rankForm") && history.state?.route?.view !== "rankings") pushCurrentRoute();
   };
   $("returnExplore").hidden = false;
   action();
@@ -35,13 +36,15 @@ function leaveHub(action) {
 document.getElementById("returnExplore").onclick = () => hubReturn?.();
 document.getElementById("closeExplore").onclick = () => hub.close();
 document.getElementById("rankOpen").onclick = () => openRanks();
-function openRanks(venue = "") {
+function openRanks(venue = "", initialFilters = {}) {
   if (!DB) return;
+  if (!routeApplying && !$("rankForm")?.closest("dialog")?.open) persistHistoryContext();
   rankingDB = DB;
   hubReturn = null;
   $("returnExplore").hidden = true;
   $("exploreTitle").textContent = "Rankingi";
   const root = $("exploreBody");
+  const venueOptions = WZActivity.venueOptions(eventIndex);
   const years = unique(eventIndex.map((ev) => ev.season)).reverse();
   const yearField = (name, title, initial) =>
     selectField(name, title, years, initial, "");
@@ -62,8 +65,11 @@ function openRanks(venue = "") {
  ${yearField("first", "Od sezonu", years.at(-1))}
  ${yearField("last", "Do sezonu", years[0])}
  ${selectField("minimum", "Min. zawodów", [1, 3, 5, 10, 20], 1, "")}
- ${selectField("track", "Tor", unique(eventIndex.map(Stats.trackKey)), venue)}
+ ${selectField("track", "Tor w danych źródłowych", unique(eventIndex.map(Stats.trackKey)), venue)}
  ${selectField("period", "Forma · ostatnie", [5, 10, 20], 5, "")}${minima(5)}
+ ${selectField("venueCountry", "Kraj rozegrania zawodów", venueOptions.countries)}
+ <label>Szukaj toru<input id="rankTrackSearch" type="search" autocomplete="off" placeholder="Np. Masarna lub Ipswich"></label>
+ ${selectField("venueTrack", "Rozpoznany tor", [])}
  </div>${fold(
    "Sezony, rozgrywki i zawodnicy",
    `<div class="scopeGrid">${ranges(eventIndex)}
@@ -75,7 +81,9 @@ function openRanks(venue = "") {
  ])}
  <label>Ostatni start od<input type="date" name="since"></label></div>`,
  )}
- <button class="primary">Przelicz ranking</button></form>
+ <button class="primary">Przelicz ranking</button>
+ <button class="miniBtn" id="rankCopy" type="button" disabled>Kopiuj link</button>
+ <label id="rankLinkLabel" hidden>Link do rankingu<input id="rankLink" readonly></label></form>
  <p class="sub" id="rankHelp">Trójki oznaczają zwycięstwa przy standardowej punktacji. Wiek wymaga obu dat. Forma wymaga pełnej próby. Sprawdź datę ostatniego startu.</p>
  <p class="sub" id="activityHelp" hidden>Jeden udział na zawodnika i zawody, także bez zapisanych biegów. Liczymy rozpoznane tory i kraje rozegrania zawodów. Wybierz liczbę, aby sprawdzić szczegóły.</p>
  <div id="rankStatus" role="status"></div><div id="rankTable"></div><button class="miniBtn" id="rankMore">Pokaż więcej</button></section><section id="rankDetail" hidden></section>`;
@@ -86,6 +94,40 @@ function openRanks(venue = "") {
     activityCache = WZActivity.createCache(DB, eventIndex);
   let activityResult;
   const input = (name) => form.elements.namedItem(name);
+  const trackSearch = $("rankTrackSearch");
+  const trackChoice = input("venueTrack");
+  function showTrackOptions() {
+    const current = trackChoice.value;
+    const search = CORE.canonicalTrackKey(trackSearch.value);
+    const options = [new Option("Wszystkie", "")];
+    for (const track of venueOptions.tracks) {
+      if (!search || track.key === current || [...track.names].some(name => name.includes(search)))
+        options.push(new Option(track.label, track.key));
+    }
+    if (search && options.length === 1) {
+      const empty = new Option("Brak pasujących torów", "");
+      empty.disabled = true;
+      options.push(empty);
+    }
+    trackChoice.replaceChildren(...options);
+    trackChoice.value = current;
+  }
+  showTrackOptions();
+  for (const [name, value] of Object.entries(initialFilters)) {
+    const field = input(name);
+    if (field?.tagName === "SELECT" && [...field.options].some(option => option.value === value))
+      field.value = value;
+    if (field?.tagName === "INPUT" && ["rides", "since"].includes(name)) {
+      field.value = value;
+      if (!field.checkValidity()) field.value = field.defaultValue;
+    }
+  }
+  trackSearch.oninput = showTrackOptions;
+  trackSearch.onkeydown = (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    trackChoice.focus();
+  };
   function config() {
     const active = WZActivity.active(input("metric").value),
       period = input("span").value;
@@ -115,7 +157,19 @@ function openRanks(venue = "") {
     pick = null,
     ordered = [];
   const settings = () => Object.fromEntries(new FormData(form));
+  $("rankCopy").onclick = async () => {
+    const link = CORE.urlForRoute(location.href, { view: "rankings", filters: settings() });
+    try {
+      await navigator.clipboard.writeText(link);
+      toast("Skopiowano link do rankingu");
+    } catch {
+      $("rankLink").value = link;
+      $("rankLinkLabel").hidden = false;
+      $("rankLink").select();
+    }
+  };
   function show() {
+    $("rankCopy").disabled = false;
     const f = settings(),
       metric = f.metric;
     const visible = ordered.slice(0, limit);
@@ -179,6 +233,9 @@ function openRanks(venue = "") {
       run === generation && root.contains(form) && hub.open && DB === rankingDB;
     ordered = [];
     limit = 60;
+    if (history.state?.route?.view === "rankings") persistHistoryContext();
+    $("rankCopy").disabled = true;
+    $("rankLinkLabel").hidden = true;
     $("rankStatus").textContent = "Obliczanie…";
     $("rankMore").hidden = true;
     $("rankTable").replaceChildren();
@@ -216,7 +273,9 @@ function openRanks(venue = "") {
           !matchScope(ev, f) ||
           (f.league &&
             CORE.filterLabel(ev.league) !== CORE.filterLabel(f.league)) ||
-          (f.track && Stats.trackKey(ev) !== f.track)
+          (f.track && Stats.trackKey(ev) !== f.track) ||
+          ((f.venueCountry || f.venueTrack) &&
+            !WZActivity.matchesVenue(WZLocations.resolve(ev), f))
         )
           continue;
         const [start, count] = DB.events[ev.season][ev.eventIndex],
@@ -285,14 +344,18 @@ function openRanks(venue = "") {
     limit = 60;
     show();
   }
-  hub.addEventListener(
-    "close",
-    () => {
-      if (!hub.open) generation++;
-    },
-    { once: true },
-  );
-  form.onchange = calculate;
+  hub.onclose = () => {
+    if (hub.open || !root.contains(form)) return;
+    generation++;
+    if ($("returnExplore").hidden && history.state?.route?.view === "rankings")
+      persistHistoryContext();
+  };
+  form.onchange = (event) => {
+    if (event.target === trackSearch || event.target === $("rankLink")) return;
+    if (event.target === trackChoice && trackChoice.value) input("track").value = "";
+    if (event.target === input("track") && input("track").value) trackChoice.value = "";
+    calculate();
+  };
   form.onsubmit = (e) => {
     e.preventDefault();
     calculate();
@@ -340,7 +403,9 @@ function openRanks(venue = "") {
       pushCurrentRoute();
     });
   };
-  calculate();
+  config();
+  if (!routeApplying && history.state?.route?.view !== "rankings") pushCurrentRoute();
+  return calculate();
 }
 function resetExplore() {
   hub.close();

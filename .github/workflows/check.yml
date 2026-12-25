@@ -13,3 +13,34 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm run check
+  production-smoke:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Sprawdź opublikowaną wersję i zasoby
+        env:
+          PRODUCTION_URL: https://wyniki-zuzlowe.vercel.app
+        run: |
+          set -eu
+          check_asset() {
+            curl --fail --silent --show-error --max-time 8 \
+              "${PRODUCTION_URL}/${2}?revision=${GITHUB_SHA}" -o "$RUNNER_TEMP/wz-asset" &&
+              cmp -s "$1" "$RUNNER_TEMP/wz-asset"
+          }
+          for attempt in $(seq 1 36); do
+            if check_asset manifest.webmanifest manifest.webmanifest &&
+              check_asset index.html "" &&
+              check_asset sw.js sw.js &&
+              check_asset rankings.js rankings.js &&
+              check_asset review.js review.js; then
+              echo "Domena produkcyjna udostępnia zasoby z ${GITHUB_SHA}."
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "Domena produkcyjna nie udostępniła oczekiwanej wersji manifestu." >&2
+          exit 1

@@ -1237,7 +1237,18 @@
   }
 
   const profileParams = ["fromSeason","toSeason","fromDate","toDate","raceType","capacity","within","formMetric","formLimit","profileSort"];
+  const rankParams = ["metric", "span", "year", "first", "last", "minimum", "track",
+    "venueTrack", "venueCountry", "period", "min", "rides", "from", "to", "country",
+    "competition", "type", "league", "nation", "age", "since"];
   function normalizeRoute(route) {
+    if (route?.view === "rankings") {
+      const filters = {};
+      for (const key of rankParams) {
+        const value = route.filters?.[key];
+        if (typeof value === "string" && value.length && value.length <= 256) filters[key] = value;
+      }
+      return { view: "rankings", filters };
+    }
     if (route?.view === "player" && playerDeepLinkKey(route.playerKey)) {
       const playerRoute = {
         view: "player",
@@ -1321,6 +1332,10 @@
       lastN: url.searchParams.get("last"),
       pointsMode: url.searchParams.get("points"),
     });
+    if (url.searchParams.get("view") === "rankings") return normalizeRoute({
+      view: "rankings",
+      filters: Object.fromEntries(rankParams.map(key => [key, url.searchParams.get("rank." + key)])),
+    });
     if (url.searchParams.get("view") === "data-quality") return { view: "data-quality" };
     return { view: "home" };
   }
@@ -1337,6 +1352,7 @@
     for (const name of ["eventSeason", "eventType", "eventLeague", "eventTrack", "eventCompetition", "eventSearch", "eventTeam", "eventTime", "eventSort"]) {
       url.searchParams.delete(name);
     }
+    for (const key of rankParams) url.searchParams.delete("rank." + key);
     const normalized = normalizeRoute(route);
     if (normalized.view === "player") {
       url.searchParams.set("player", normalized.playerKey);
@@ -1364,6 +1380,9 @@
       for (const name of ["eventSeason", "eventType", "eventLeague", "eventTrack", "eventCompetition", "eventSearch", "eventTeam", "eventTime", "eventSort"]) {
         if (normalized[name]) url.searchParams.set(name, normalized[name]);
       }
+    } else if (normalized.view === "rankings") {
+      url.searchParams.set("view", "rankings");
+      for (const [key, value] of Object.entries(normalized.filters)) url.searchParams.set("rank." + key, value);
     } else if (normalized.view === "data-quality") {
       url.searchParams.set("view", "data-quality");
     }

@@ -278,15 +278,93 @@ def check(page):
     assert not errors,errors
 
 
+def check_ranking_links(page, context):
+    page.click("#rankOpen")
+    page.select_option("#rankForm [name=metric]", "events")
+    page.select_option("#rankForm [name=venueCountry]", "Australia")
+    page.wait_for_function("!document.getElementById('rankCopy').disabled")
+    assert page.locator('[data-pid="0"][data-measure="events"]').inner_text().endswith("2")
+    page.fill("#rankTrackSearch", "ipswich")
+    assert page.locator('#rankForm [name=venueTrack] option').all_text_contents() == [
+        "Wszystkie", "Ipswich (AUS)", "Ipswich (GBR)"]
+    page.fill("#rankTrackSearch", "Masarna")
+    assert page.locator('#rankForm [name=venueTrack] option').all_text_contents() == [
+        "Wszystkie", "Avesta"]
+    page.select_option("#rankForm [name=venueCountry]", "")
+    page.select_option("#rankForm [name=venueTrack]", "avesta")
+    page.wait_for_function("!document.getElementById('rankCopy').disabled")
+    assert page.locator('[data-pid="1"][data-measure="events"]').inner_text().endswith("2")
+
+    context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.click("#rankCopy")
+    page.wait_for_function("navigator.clipboard.readText().then(s=>s.includes('rank.venueTrack=avesta'))")
+    link = page.evaluate("navigator.clipboard.readText()")
+    page.goto(link)
+    page.wait_for_function(ready)
+    page.wait_for_function("!document.getElementById('rankCopy').disabled")
+    assert page.input_value("#rankForm [name=venueTrack]") == "avesta"
+    assert page.input_value("#rankForm [name=metric]") == "events"
+    assert page.locator('[data-pid="1"][data-measure="events"]').inner_text().endswith("2")
+    page.locator('[data-pid="1"][data-measure="events"]').click()
+    page.locator("#activityItems button").first.click()
+    page.wait_for_selector("#eventDetail", state="visible")
+    page.go_back()
+    page.wait_for_function("!document.getElementById('rankCopy').disabled")
+    assert page.input_value("#rankForm [name=venueTrack]") == "avesta"
+    page.click("#closeExplore")
+    page.wait_for_function("!new URL(location.href).searchParams.has('rank.venueTrack')")
+    page.click("#rankOpen")
+    page.click("#closeExplore")
+    page.wait_for_function("new URL(location.href).searchParams.get('view') !== 'rankings'")
+
+    page.evaluate("openDataQuality()")
+    page.click("#missingLocations summary")
+    assert page.locator("#missingLocationRows [data-location-event]").count() == 2
+    with page.expect_download() as downloaded:
+        page.click("#missingLocationExport")
+    with Path(downloaded.value.path()).open(encoding="utf-8-sig", newline="") as stream:
+        issues = list(csv.DictReader(stream))
+    assert {issue["reason"] for issue in issues} == {"Tor i kraj nieustalone", "Kraj nieustalony"}
+    page.locator("#missingLocationRows [data-location-event]").first.click()
+    page.wait_for_selector("#eventDetail", state="visible")
+    page.go_back()
+    page.wait_for_selector("#missingLocationRows [data-location-event]", state="visible")
+    assert page.locator("#missingLocations").get_attribute("open") is not None
+    assert not errors, errors
+    print("OK venue country, aliases, ambiguous track names, ranking links, history, missing locations and CSV")
+
+
+def ranking_fixture():
+    db = fixture()
+    strings = db["strings"]
+    def add(track, league, pid, day):
+        for value in (track, league):
+            if value not in strings:
+                strings.append(value)
+        rows = db["years"]["2026"]
+        db["events"]["2026"].append([len(rows), 1, 1, [], f"2026-10-{day}"])
+        rows.append([pid, 9, 9, 0, 0, 0, 0, 0, strings.index(league),
+                     strings.index(track), 4, 0, 0, 0, 14])
+    add("Gillman", "International", 0, "01")
+    add("Ipswich", "Australia", 0, "02")
+    add("Ipswich", "Championship", 0, "03")
+    add("Masarna", "Allsvenskan", 1, "04")
+    add("Avesta", "Szwecja", 1, "05")
+    db["stats"]["rows"] += 5
+    db["stats"]["events"] += 5
+    return db
+
+
 def main():
     with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder, serve() as url:
-        payload=packed(fixture(mode=="bench"))
+        payload=packed(ranking_fixture() if mode=="ranking-links" else fixture(mode=="bench"))
         if mode=="upgrade":
             upgrade(pw,folder,url,payload)
             return
         ctx,page=session(pw,folder,url,payload)
         try:
             if mode=="bench":bench(page)
+            elif mode=="ranking-links":check_ranking_links(page,ctx)
             else:check(page)
         except Exception:
             page.screenshot(path=output/"error.png")

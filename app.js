@@ -337,6 +337,8 @@ function renderCommonEvents(leftRows,rightRows,limit){
 }
 
 function currentRoute(){
+  const rankForm = $('rankForm');
+  if (rankForm && $('explore').open) return {view:'rankings', filters:Object.fromEntries(new FormData(rankForm))};
   if(!$('eventDetail').classList.contains('hidden')&&currentEvent){const key=eventRefKeys.get(`${currentEvent[0]}:${currentEvent[1]}`);if(key)return {view:'event',eventKey:key}}
   if(!$('compareSection').classList.contains('hidden'))return {view:'compare',playerA:cmpPidA===null?'':DB.players[cmpPidA][3],playerB:cmpPidB===null?'':DB.players[cmpPidB][3]};
   if(!$('eventsSection').classList.contains('hidden')){const filters=eventFilterState();return {view:'events',eventSeason:filters.season,eventType:filters.type,eventLeague:filters.league,eventTrack:filters.track,eventCompetition:filters.competition,eventSearch:filters.search,eventTeam:filters.team,eventTime:filters.time==='all'?'':filters.time,eventSort:filters.sort==='newest'?'':filters.sort}}
@@ -359,14 +361,19 @@ function captureViewContext(){
   return context;
 }
 
-function persistHistoryContext(){if(routeApplying||!DB)return;const context=captureViewContext();rememberProfile(context.route);history.replaceState({wz43:true,route:context.route,context},'',CORE.urlForRoute(location.href,context.route))}
+function persistHistoryContext(){if(routeApplying||!DB||(history.state?.route?.view==='rankings'&&!$('returnExplore').hidden&&!$('explore').open))return;const context=captureViewContext();rememberProfile(context.route);history.replaceState({wz43:true,route:context.route,context},'',CORE.urlForRoute(location.href,context.route))}
 function pushCurrentRoute(){if(routeApplying||!DB)return;const route=currentRoute(),context=captureViewContext();rememberProfile(route);history.pushState({wz43:true,route,context},'',CORE.urlForRoute(location.href,route))}
 
 async function restoreScroll(value){await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));scrollTo({top:Number(value)||0,behavior:'instant'})}
 async function applyRoute(route,context=null){
   const next=CORE.normalizeRoute(route);routeApplying=true;
   try{
-    if(next.view==='player'){const pid=findPidByKey(next.playerKey);if(pid<0){goHome();toast('Nie znaleziono zawodnika z udostępnionego linku')}else{selectPlayer(pid,profileSettings(next,context))}}
+    if ($('explore').open && $('rankForm') && next.view!=='rankings') $('explore').close();
+    if(next.view==='rankings'){
+      goHome();
+      await openRanks('',next.filters);
+    }
+    else if(next.view==='player'){const pid=findPidByKey(next.playerKey);if(pid<0){goHome();toast('Nie znaleziono zawodnika z udostępnionego linku')}else{selectPlayer(pid,profileSettings(next,context))}}
     else if(next.view==='events'){openEvents();setControlValues({eventSeason:next.eventSeason,eventType:next.eventType,eventLeague:next.eventLeague,eventTrack:next.eventTrack,eventComp:next.eventCompetition,eventQ:next.eventSearch,eventSort:next.eventSort||'newest'});eventTimeMode=context?.eventTimeMode||next.eventTime||'all';eventTeamFilter=context?.eventTeamFilter||next.eventTeam||'';if(context?.controls)setControlValues(context.controls);applyEventFilters();eventShown=Math.max(60,Number(context?.eventShown)||60);renderEventList()}
     else if(next.view==='compare'){const a=findPidByKey(next.playerA),b=findPidByKey(next.playerB);openCompare(a>=0?a:null);if(a>=0){cmpPidA=a;$('cmpA').value=DB.players[a][0]}if(b>=0){cmpPidB=b;$('cmpB').value=DB.players[b][0]}if(a>=0&&b>=0){cmpFillFilters();$('compareFiltersPanel').classList.remove('hidden');if(context?.controls)setControlValues(context.controls);renderComparison(context)}}
     else if(next.view==='event'){const ref=eventKeyMap.get(next.eventKey);if(!ref){goHome();toast('Nie znaleziono wydarzenia z udostępnionego linku')}else openEventDetail(ref[0],ref[1],context?.eventReturnView||'events')}
@@ -763,10 +770,10 @@ const _openEventsDataQuality=openEvents;openEvents=function(){if(!routeApplying)
 const _openCompareDataQuality=openCompare;openCompare=function(prefillPid=null){if(!routeApplying)persistHistoryContext();hideDataQuality();return _openCompareDataQuality(prefillPid)};
 
 const _currentRouteDataQuality=currentRoute;currentRoute=function(){return !$('dataQualitySection').classList.contains('hidden')?{view:'data-quality'}:_currentRouteDataQuality()};
-const _captureViewContextDataQuality=captureViewContext;captureViewContext=function(){const context=_captureViewContextDataQuality();if(context.route.view==='data-quality')Object.assign(context,{controls:controlValues(['dqSeason','dqConfidence','dqCategory','dqLeague','dqTrack','dqSort']),dataQualityShown});return context};
-const _applyRouteDataQuality=applyRoute;applyRoute=async function(route,context=null){const next=CORE.normalizeRoute(route);if(next.view!=='data-quality')return await _applyRouteDataQuality(route,context);routeApplying=true;try{const season=context?.controls&&Object.hasOwn(context.controls,'dqSeason')?context.controls.dqSeason:undefined;await openDataQuality({historyUpdate:false,season});if(context?.controls){setControlValues(context.controls);dataQualityShown=Math.max(80,Number(context.dataQualityShown)||80);renderDataQuality()}}finally{routeApplying=false}if(context)await restoreScroll(context.scrollY)};
+const _captureViewContextDataQuality=captureViewContext;captureViewContext=function(){const context=_captureViewContextDataQuality();if(context.route.view==='data-quality')Object.assign(context,{controls:controlValues(['dqSeason','dqConfidence','dqCategory','dqLeague','dqTrack','dqSort']),dataQualityShown,missingLocationsOpen:$('missingLocations').open});return context};
+const _applyRouteDataQuality=applyRoute;applyRoute=async function(route,context=null){const next=CORE.normalizeRoute(route);if(next.view!=='data-quality')return await _applyRouteDataQuality(route,context);routeApplying=true;try{const season=context?.controls&&Object.hasOwn(context.controls,'dqSeason')?context.controls.dqSeason:undefined;await openDataQuality({historyUpdate:false,season});if(context?.controls){setControlValues(context.controls);dataQualityShown=Math.max(80,Number(context.dataQualityShown)||80);renderDataQuality();$('missingLocations').open=Boolean(context.missingLocationsOpen)}}finally{routeApplying=false}if(context)await restoreScroll(context.scrollY)};
 
-const _activateDBDataQuality=activateDB;activateDB=async function(db){resetExplore();clearCoverage();dataQualityReport=null;dataQualityHash='';dataQualityScope=null;hideDataQuality();return await _activateDBDataQuality(db)};
+const _activateDBDataQuality=activateDB;activateDB=async function(db){resetExplore();clearCoverage();clearMissingLocations();dataQualityReport=null;dataQualityHash='';dataQualityScope=null;hideDataQuality();return await _activateDBDataQuality(db)};
 
 $('dataQualityBtn').onclick=()=>void openDataQuality();
 $('dataQualityBack').onclick=()=>{if(history.length>1)history.back();else void applyRoute({view:'home'})};

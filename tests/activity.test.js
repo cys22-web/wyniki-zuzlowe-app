@@ -629,3 +629,33 @@ test("brak nazwy toru nie podnosi liczby torów ani krajów i zachowuje udział"
   assert.equal(unknownCountry, 4);
   assert.equal(A.groups(rows[0], "tracks")[0].items.length, 4);
 });
+
+test("filtry kraju rozegrania i rozpoznanego toru działają niezależnie od ligi i wariantu nazwy", () => {
+  const { db, index, add } = make();
+  add("Gillman", [0], "2026", "", "International");
+  add("Ipswich", [0], "2026", "", "Championship");
+  add("Ipswich (AUS)", [0], "2026", "", "Australia");
+  add("Masarna");
+  add("Avesta");
+  const { countries, tracks } = A.venueOptions(index);
+  assert.deepEqual(countries, ["Australia", "Szwecja", "Wielka Brytania"]);
+  const ipswich = tracks.filter(t => [...t.names].some(name => name.includes("ipswich")));
+  assert.deepEqual(ipswich.map(t => t.label), ["Ipswich (AUS)", "Ipswich (GBR)"]);
+  const avesta = tracks.find(t => t.key === "avesta");
+  assert.ok(avesta.names.has("masarna"));
+  assert.deepEqual(totals(A.aggregate(db, index, { venueCountry: "Australia" }).rows[0]), [2, 2, 1]);
+  assert.deepEqual(totals(A.aggregate(db, index, { venueTrack: avesta.key }).rows[0]), [2, 1, 1]);
+  assert.deepEqual(A.aggregate(db, index, { venueCountry: "Szwecja", venueTrack: ipswich[0].key }).rows, []);
+  assert.equal(A.aggregate(db, index, { league: "International", venueCountry: "Australia" }).total, 1);
+});
+
+test("raport braków wskazuje poszczególne zawody bez ustalonego toru lub kraju", () => {
+  const index = [
+    { key: "missing", season: 2026, track: "#N/A", league: "Australia" },
+    { key: "unknown", season: 2026, track: "Obiekt testowy" },
+    { key: "known", season: 2026, track: "Gillman" },
+  ];
+  assert.deepEqual(A.missingLocations(index).map(row => [row.eventKey, row.reason]), [
+    ["missing", "Tor i kraj nieustalone"], ["unknown", "Kraj nieustalony"],
+  ]);
+});
