@@ -1,12 +1,13 @@
 {
   "name": "wyniki-zuzlowe-app",
-  "version": "6.6.0",
+  "version": "6.6.1",
   "private": true,
   "scripts": {
     "check": "npm run build && npm test",
     "test": "node --test tests/*.test.js",
     "build": "node scripts/build-check.js",
     "verify:wzdb": "node scripts/verify-wzdb.js",
+    "verify:reference": "node scripts/verify-reference.js",
     "audit:data-quality": "node scripts/audit-data-quality.js"
   }
 }

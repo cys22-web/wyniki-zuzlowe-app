@@ -7,24 +7,53 @@
     ["countries", "Najwięcej różnych krajów"],
   ];
   const active = (metric) => metrics.some(([id]) => id === metric);
-  function matches(ev, f) {
-    return (
-      (!f.from || +ev.season >= +f.from) &&
-      (!f.to || +ev.season <= +f.to) &&
-      (!f.competition ||
-        core.filterLabel(ev.competition) === core.filterLabel(f.competition)) &&
-      (!f.type || ev.type === f.type) &&
-      (!f.league ||
-        core.filterLabel(ev.league) === core.filterLabel(f.league)) &&
+  const venues = new WeakMap();
+  function venueFor(ev) {
+    const event = ev.event || ev;
+    if (!venues.has(event)) venues.set(event, locations.resolve(event));
+    return venues.get(event);
+  }
+  function rankingScope(f) {
+    const span = active(f.metric) ? f.span : "";
+    const time = span === "year" ? {season:f.year} : span === "career" ? {}
+      : span === "range" ? {fromSeason:f.first, toSeason:f.last}
+      : {fromSeason:f.from, toSeason:f.to};
+    return core.analysisScope({...time, rawTrack:f.track, raceType:f.type, country:f.country,
+      league:f.league, competition:f.competition, venueTrack:f.venueTrack, venueCountry:f.venueCountry,
+      age:f.age, lastN:f.metric === "form" ? f.period : 0, invalidScope:f.invalidScope});
+  }
+  function matchesEvent(ev, f, resolve = venueFor) {
+    return core.matchesRange(ev, f) &&
+      (!f.competition || core.filterLabel(ev.competition) === core.filterLabel(f.competition)) &&
+      (!f.league || core.filterLabel(ev.league) === core.filterLabel(f.league)) &&
       (!f.country || stats.country(ev.league) === f.country) &&
-      (!f.track || stats.trackKey(ev) === f.track)
-    );
+      (!f.rawTrack || core.canonicalTrackKey(stats.trackKey(ev)) === core.canonicalTrackKey(f.rawTrack)) &&
+      (!(f.venueCountry || f.venueTrack) || matchesVenue(resolve(ev), f));
+  }
+  function matchesAge(birth, date, filter, missing) {
+    if (!filter) return true;
+    const age = stats.age(birth, date);
+    if (age == null) {
+      if (missing) missing.age++;
+      return false;
+    }
+    return (age <= 21) === (filter === "u21");
+  }
+  function scopedRecords(rows, filters, birth, chronological=true) {
+    const f = core.analysisScope(filters);
+    if (core.scopeError(f)) return [];
+    const selected = Object.keys(f).length
+      ? rows.filter(r => matchesEvent(r.event || r, f) && matchesAge(birth,r.eventDate,f.age))
+      : rows;
+    const {track, tracks, trackMode, leagueFamily, within:search, homeAway} = f;
+    const records = core.filterRecords(selected, {track, tracks, trackMode, leagueFamily, search, homeAway});
+    return chronological || f.lastN ? core.lastRecords(records, f.lastN) : records;
   }
   function matchesVenue(venue, filters) {
     return (!filters.venueCountry || venue.country === filters.venueCountry) &&
       (!filters.venueTrack || venue.track === filters.venueTrack);
   }
-  function venueOptions(index, resolve = locations.resolve) {
+  function venueOptions(index, resolve = venueFor) {
     const countries = new Set(), tracks = new Map();
     for (const event of index) {
       const venue = resolve(event);
@@ -43,7 +72,7 @@
       tracks: [...tracks.values()].sort((a, b) => collator.compare(a.label, b.label)),
     };
   }
-  function missingLocations(index, resolve = locations.resolve) {
+  function missingLocations(index, resolve = venueFor) {
     const issues = [];
     for (const event of index) {
       const venue = resolve(event);
@@ -61,18 +90,20 @@
     }
     return issues;
   }
-  function* scan(db, index, f = {}, resolve = locations.resolve) {
+  function* scan(db, index, f = {}, resolve = venueFor) {
     const people = new Map(),
       seen = new Set();
     const missing = { age: 0, since: 0 };
-    for (let i = 0; i < index.length; i++) {
+    const scope = rankingScope(f);
+    const invalid = core.scopeError(scope);
+    for (let i = 0; !invalid && i < index.length; i++) {
       if (i && i % 800 === 0) yield;
       const ev = index[i];
-      if (!matches(ev, f)) continue;
+      if (!matchesEvent(ev, scope, resolve)) continue;
       const occurrence = ev.season + ":" + ev.eventIndex;
       if (seen.has(occurrence)) continue;
       const venue = resolve(ev);
-      if (!matchesVenue(venue, f)) continue;
+
       seen.add(occurrence);
       const [start, count] = db.events[ev.season][ev.eventIndex],
         rows = db.years[ev.season];
@@ -84,14 +115,7 @@
         participants.add(pid);
         const p = db.players[pid];
         if (!p || (f.nation && db.strings[p[1]] !== f.nation)) continue;
-        if (f.age) {
-          const age = stats.age(p[2], ev.eventDate);
-          if (age == null) {
-            missing.age++;
-            continue;
-          }
-          if (age <= 21 !== (f.age === "u21")) continue;
-        }
+        if (!matchesAge(p[2], ev.eventDate, f.age, missing)) continue;
         if (!people.has(pid))
           people.set(pid, {
             pid,
@@ -184,10 +208,10 @@
     const cache = new Map();
     return async function calculate(f, valid, pause) {
       const { metric, ...filters } = f;
-      const key = JSON.stringify([locations.version, filters]);
+      const key = JSON.stringify([locations.version, rankingScope(f), filters]);
       if (!valid()) return;
       if (cache.has(key)) return cache.get(key);
-      const work = scan(db, index, filters);
+      const work = scan(db, index, f);
       for (;;) {
         await pause(0);
         if (!valid()) return;
@@ -200,7 +224,7 @@
       }
     };
   }
-  const api = { metrics, active, scan, aggregate, order, groups, createCache, matchesVenue, venueOptions, missingLocations };
+  const api = { rankingScope, matchesEvent, matchesAge, scopedRecords, venueFor, metrics, active, scan, aggregate, order, groups, createCache, matchesVenue, venueOptions, missingLocations };
   if (typeof module === "object") module.exports = api;
   root.WZActivity = api;
 })(

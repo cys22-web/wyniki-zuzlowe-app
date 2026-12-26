@@ -11,10 +11,8 @@ const types = [
   ["multi", "Wielodrużynowe"],
   ["individual", "Indywidualne"],
 ];
-const unique = (values) =>
-  [...new Set(values.filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b, "pl", { numeric: true }),
-  );
+const numericCollator = new Intl.Collator("pl", {numeric:true});
+const unique = values => [...new Set(values.filter(Boolean))].sort(numericCollator.compare);
 function ranges(rows) {
   const years = unique(rows.map((r) => r.season)).reverse();
   return (

@@ -210,7 +210,9 @@ function setupFacets(prefix, ids, clear) {
       const select = $(id);
       if (!select.value) continue;
       const button = document.createElement("button");
-      button.textContent = select.value + " ×";
+      const label = select.labels?.[0]?.firstChild?.textContent || "";
+      const value = select.multiple ? [...select.selectedOptions].map(o=>o.textContent).join(", ") : select.selectedOptions?.[0]?.textContent || select.value;
+      button.textContent = (prefix==="compare" ? label+" " : "") + value + " ×";
       button.setAttribute("aria-label", "Usuń filtr " + select.value);
       button.onclick = () => {
         select.value = "";
