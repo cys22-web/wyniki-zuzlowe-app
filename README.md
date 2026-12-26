@@ -2,6 +2,33 @@
 
 Do sprawdzenia aplikacji użyj Node.js 24 z npm. Projekt korzysta z wbudowanych modułów Node.js i nie wymaga instalacji pakietów. Jeśli używasz nvm, uruchom `nvm install` w katalogu projektu.
 
+## Wersja 6.6.1
+
+W rankingu kliknij nazwisko, aby otworzyć wyniki w wybranym zakresie. Możesz też wybrać dwie osoby. Zmiana filtrów rankingu resetuje pierwszy wybór. Przycisk **Porównaj** na profilu przenosi jego aktualne ograniczenia. Aby zacząć od pustego formularza, otwórz porównanie ze strony głównej. Wyczyszczenie filtrów pozostawia obu zawodników.
+
+**Zaawansowane filtry porównania** zawierają zakres sezonów, daty, wiek, lokalizację, ligę, rodzaj i klasę oraz wybór kilku torów. Filtr kraju rozegrania dotyczy miejsca, a kraj rozgrywek pochodzi z ligi. Pojedynczy sezon i granice zakresu działają łącznie. Usuń niepotrzebny filtr przyciskiem ×. Brak wyników jednej osoby nie usuwa wyników drugiej. Przy braku dopasowania sprawdź też wersję WZDB odbiorcy.
+
+Przyciski **Udostępnij** i **Kopiuj link** przekazują klucze zawodników i zakres. Gdy przeglądarka odmawia kopiowania, można zaznaczyć adres ręcznie. Tekst wyszukiwania wewnątrz wyników trafia do adresu. Przed wysłaniem usuń dane prywatne. Zachowano stare linki i ustawienia. W oknie Więcej nazwa Automatyczna baza WZDB zastępuje adres źródła. Import lokalny XLSM/XLSX i ponowne pobranie WZDB pozostają dostępne.
+
+Nowe sezony pojawiają się po wczytaniu bazy z wynikami. Zmiana daty urządzenia nie dodaje sezonu. Włączenie automatycznego generowania kolejnych lat w osobnym repozytorium wymaga odrębnego wdrożenia. Aplikacja nadal czyta WZDB v4.
+
+### Kontrola wersji 6.6.1
+
+W katalogu aplikacji uruchom poniższe polecenia. Do kontroli historycznej użyj kopii db z commita 24bd643. Katalog ../wz-660 powinien zawierać kod ef027d3. Testy Playwright uruchamiają własny serwer albo korzystają z lokalnego portu 3567.
+
+```sh
+npm run check
+npm run verify:reference -- ../wyniki-zuzlowe-db/db/latest.wzdb ../wyniki-zuzlowe-db/db/version.json
+python scripts/check-scope.py ../zrzuty-661
+python scripts/check-activity.py check ../zrzuty-661
+python scripts/check-activity.py ranking-links ../zrzuty-661
+python scripts/check-activity.py growth ../zrzuty-661
+python scripts/check-activity.py upgrade ../zrzuty-661 ../wz-660
+python scripts/check-upgrade.py ../wz-660 . ../wyniki-zuzlowe-db/db
+```
+
+Dla prób lokalnych zachowaj adres i port, aby przeglądarka odnalazła dotychczasowe dane. W razie potrzeby przywróć kod ef027d3 na tym samym serwerze i odśwież powłokę. Nie usuwaj IndexedDB ani pamięci witryny. Przed zmianą wydania produkcyjnego wymagana jest osobna akceptacja.
+
 ## Przygotowanie wydania
 
 1. Uruchom `npm run check` przed zmianami. Polecenie sprawdza pliki PWA i uruchamia testy.
@@ -24,7 +51,7 @@ Kontrola aplikacji działa bez pobierania bazy. Żadne z tych poleceń nie publi
 
 ## Rankingi aktywności w 6.5.2
 
-Na stronie głównej otwórz **Rankingi**, a w **Klasyfikacji** wybierz **Najwięcej zawodów**, **Najwięcej różnych torów** lub **Najwięcej różnych krajów**. Domyślnie zobaczysz najnowszy sezon dostępny w bazie. Możesz wybrać rok, zakres lat z obiema granicami lub całą karierę. Zmiana miary pozostawia ten sam okres. Filtr „Ostatni start od” służy do wyboru zawodników i zachowuje ich wcześniejsze występy z wybranego okresu.
+Na stronie głównej otwórz **Rankingi**, a w **Klasyfikacji** wybierz **Najwięcej zawodów**, **Najwięcej różnych torów** lub **Najwięcej różnych krajów**. Domyślnie zobaczysz najnowszy sezon dostępny w bazie. Możesz wybrać rok, zakres lat z jedną lub obiema granicami lub całą karierę. Zmiana miary pozostawia ten sam okres. Filtr „Ostatni start od” służy do wyboru zawodników i zachowuje ich wcześniejsze występy z wybranego okresu.
 
 W rankingu **Zawody** jedna osoba otrzymuje jeden udział w logicznym wydarzeniu również przy wielu wpisach. **Starty** w dotychczasowym zestawieniu liczą wiersze. Wybierz liczbę, także zero, aby sprawdzić zawody, wykaz torów, kraje i braki. Brak lokalizacji nie usuwa udziału. Liczymy tylko rozpoznane miejsca w całym okresie. Kraj w nowej kolumnie pochodzi z lokalnego słownika miejscowości i torów. Dotychczasowy filtr kraju rozgrywek opiera się na etykiecie w źródle. [Szczegóły metody, źródła i ograniczenia](METODYKA.md).
 

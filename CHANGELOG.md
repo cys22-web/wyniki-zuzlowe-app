@@ -1,5 +1,12 @@
 # Historia zmian
 
+## 6.6.1 · wersja testowa
+
+- Wspólny zakres rankingu, profilu i porównania. Zachowano niezależny wybór ostatnich N wyników obu osób.
+- Adresy porównań z kluczami WZDB, przywracanie historii i widoczna informacja o błędach lub braku dopasowania.
+- Otwarty zakres słownika geo-9, pomijanie pustych sezonów w imporcie i neutralna nazwa automatycznej bazy.
+- Osobne kontrole uniwersalne i historyczne WZDB v4 oraz testy aktualizacji PWA, zmiany sezonu i rosnącej bazy.
+
 ## Niewydane · etap 0 serii 6.x
 
 - Walidator WZDB kontroluje dziesięć historycznych grup i rozdzielenie klas w każdym sezonie. Liczby grup dla dwóch udokumentowanych plików sprawdza według SHA-256.

@@ -22,13 +22,14 @@ let rankingDB = null,
 function leaveHub(action) {
   const top = hub.scrollTop;
   const trigger = document.activeElement;
+  if ($("rankForm")) persistHistoryContext();
   hub.close();
   hubReturn = () => {
     hub.showModal();
     if (hub.contains(trigger)) trigger.focus({ preventScroll: true });
     hub.scrollTop = top;
     $("returnExplore").hidden = true;
-    if ($("rankForm") && history.state?.route?.view !== "rankings") pushCurrentRoute();
+    if ($("rankForm") && history.state?.route?.view !== "rankings") history.back();
   };
   $("returnExplore").hidden = false;
   action();
@@ -36,7 +37,7 @@ function leaveHub(action) {
 document.getElementById("returnExplore").onclick = () => hubReturn?.();
 document.getElementById("closeExplore").onclick = () => hub.close();
 document.getElementById("rankOpen").onclick = () => openRanks();
-function openRanks(venue = "", initialFilters = {}) {
+function openRanks(venue = "", initialFilters = {}, restored = null) {
   if (!DB) return;
   if (!routeApplying && !$("rankForm")?.closest("dialog")?.open) persistHistoryContext();
   rankingDB = DB;
@@ -47,7 +48,7 @@ function openRanks(venue = "", initialFilters = {}) {
   const venueOptions = WZActivity.venueOptions(eventIndex);
   const years = unique(eventIndex.map((ev) => ev.season)).reverse();
   const yearField = (name, title, initial) =>
-    selectField(name, title, years, initial, "");
+    selectField(name, title, years, initial, name==="year" ? "" : "Bez granicy");
   root.innerHTML = `<section id="rankMain"><form id="rankForm"><div class="scopeGrid">
  ${selectField("metric", "Klasyfikacja", rankingMetrics, "heatAvg", "")}
  ${selectField(
@@ -86,6 +87,7 @@ function openRanks(venue = "", initialFilters = {}) {
  <label id="rankLinkLabel" hidden>Link do rankingu<input id="rankLink" readonly></label></form>
  <p class="sub" id="rankHelp">Trójki oznaczają zwycięstwa przy standardowej punktacji. Wiek wymaga obu dat. Forma wymaga pełnej próby. Sprawdź datę ostatniego startu.</p>
  <p class="sub" id="activityHelp" hidden>Jeden udział na zawodnika i zawody, także bez zapisanych biegów. Liczymy rozpoznane tory i kraje rozegrania zawodów. Wybierz liczbę, aby sprawdzić szczegóły.</p>
+ <p class="sub">Tylko w rankingu obowiązują minima, narodowość, ostatni start od i kolejność. Forma przenosi ostatnie N występów osobno dla każdego zawodnika.</p>
  <div id="rankStatus" role="status"></div><div id="rankTable"></div><button class="miniBtn" id="rankMore">Pokaż więcej</button></section><section id="rankDetail" hidden></section>`;
   if (!hub.open) hub.showModal();
   hub.scrollTop = 0;
@@ -110,13 +112,16 @@ function openRanks(venue = "", initialFilters = {}) {
       options.push(empty);
     }
     trackChoice.replaceChildren(...options);
-    trackChoice.value = current;
+    setProfileChoice(trackChoice, current);
   }
   showTrackOptions();
+  if (initialFilters.span==="range") {
+    input("first").value="";
+    input("last").value="";
+  }
   for (const [name, value] of Object.entries(initialFilters)) {
     const field = input(name);
-    if (field?.tagName === "SELECT" && [...field.options].some(option => option.value === value))
-      field.value = value;
+    if (field?.tagName === "SELECT") setProfileChoice(field, value);
     if (field?.tagName === "INPUT" && ["rides", "since"].includes(name)) {
       field.value = value;
       if (!field.checkValidity()) field.value = field.defaultValue;
@@ -146,19 +151,24 @@ function openRanks(venue = "", initialFilters = {}) {
     $("rankHelp").hidden = active;
     $("activityHelp").hidden = !active;
     const f = settings();
-    if (active) {
-      f.from = f.year || f.first || "";
-      f.to = f.year || f.last || "";
-    }
+    if (initialFilters.invalidScope) f.invalidScope = "1";
+    form.rankFilters = f;
     return f;
   }
   let generation = 0,
     limit = 60,
     pick = null,
     ordered = [];
+  let applied = {};
+  form.snapshot = () => ({
+    limit, top:hub.scrollTop, pick:DB.players[pick]?.[3],
+    detail:form.detail?.(), expanded:form.querySelector("details")?.open,
+    focus:DB.players[document.activeElement?.dataset?.player ?? document.activeElement?.dataset?.pick]?.[3],
+    playerFocus:document.activeElement?.hasAttribute("data-player"),
+  });
   const settings = () => Object.fromEntries(new FormData(form));
   $("rankCopy").onclick = async () => {
-    const link = CORE.urlForRoute(location.href, { view: "rankings", filters: settings() });
+    const link = CORE.urlForRoute(location.href, { view: "rankings", filters: form.rankFilters });
     try {
       await navigator.clipboard.writeText(link);
       toast("Skopiowano link do rankingu");
@@ -170,8 +180,13 @@ function openRanks(venue = "", initialFilters = {}) {
   };
   function show() {
     $("rankCopy").disabled = false;
-    const f = settings(),
+    const f = form.rankFilters,
       metric = f.metric;
+    if (restored) {
+      limit = Math.max(60, restored.limit || 60);
+      const pid=findPidByKey(restored.pick);
+      pick=ordered.some(r=>r.pid===pid)?pid:null;
+    }
     const visible = ordered.slice(0, limit);
     $("rankStatus").textContent =
       `${ordered.length} zawodników · ${rankingMetrics.find(([id]) => id === metric)[1]}` +
@@ -201,6 +216,7 @@ function openRanks(venue = "", initialFilters = {}) {
       $("rankMore").hidden = ordered.length <= limit;
       return;
     }
+    if (!ordered.length) $("rankStatus").textContent += " · Brak wyników dla wybranych filtrów.";
     $("rankTable").innerHTML = statsTable(
       [
         "#",
@@ -232,6 +248,8 @@ function openRanks(venue = "", initialFilters = {}) {
     const valid = () =>
       run === generation && root.contains(form) && hub.open && DB === rankingDB;
     ordered = [];
+    pick = null;
+    applied = WZActivity.rankingScope(f);
     limit = 60;
     if (history.state?.route?.view === "rankings") persistHistoryContext();
     $("rankCopy").disabled = true;
@@ -239,12 +257,12 @@ function openRanks(venue = "", initialFilters = {}) {
     $("rankStatus").textContent = "Obliczanie…";
     $("rankMore").hidden = true;
     $("rankTable").replaceChildren();
+    const error = CORE.scopeError(applied);
+    if (error || !form.checkValidity()) {
+      $("rankStatus").textContent = error || "Sprawdź wartości filtrów.";
+      return;
+    }
     if (WZActivity.active(f.metric)) {
-      if (+f.from > +f.to) {
-        $("rankStatus").textContent =
-          "Początek zakresu nie może być późniejszy niż koniec.";
-        return;
-      }
       const result = await activityCache(f, valid, sleep);
       if (!valid() || !result) return;
       activityResult = result;
@@ -269,15 +287,7 @@ function openRanks(venue = "", initialFilters = {}) {
           if (!valid()) return;
         }
         const ev = eventIndex[i];
-        if (
-          !matchScope(ev, f) ||
-          (f.league &&
-            CORE.filterLabel(ev.league) !== CORE.filterLabel(f.league)) ||
-          (f.track && Stats.trackKey(ev) !== f.track) ||
-          ((f.venueCountry || f.venueTrack) &&
-            !WZActivity.matchesVenue(WZLocations.resolve(ev), f))
-        )
-          continue;
+        if (!WZActivity.matchesEvent(ev, applied)) continue;
         const [start, count] = DB.events[ev.season][ev.eventIndex],
           rows = DB.years[ev.season];
         for (let j = start; j < start + count; j++) {
@@ -285,10 +295,7 @@ function openRanks(venue = "", initialFilters = {}) {
             pid = row[0],
             player = DB.players[pid];
           if (f.nation && val(player[1]) !== f.nation) continue;
-          if (f.age) {
-            const age = Stats.age(player[2], ev.eventDate);
-            if (age == null || age <= 21 !== (f.age === "u21")) continue;
-          }
+          if (!WZActivity.matchesAge(player[2], ev.eventDate, f.age)) continue;
           if (!data.has(pid)) data.set(pid, []);
           data.get(pid).push({
             season: ev.season,
@@ -350,15 +357,17 @@ function openRanks(venue = "", initialFilters = {}) {
     if ($("returnExplore").hidden && history.state?.route?.view === "rankings")
       persistHistoryContext();
   };
-  form.onchange = (event) => {
+  form.onchange = (event = {}) => {
     if (event.target === trackSearch || event.target === $("rankLink")) return;
     if (event.target === trackChoice && trackChoice.value) input("track").value = "";
     if (event.target === input("track") && input("track").value) trackChoice.value = "";
-    calculate();
+    delete initialFilters.invalidScope;
+    return calculate();
   };
   form.onsubmit = (e) => {
     e.preventDefault();
-    calculate();
+    delete initialFilters.invalidScope;
+    return calculate();
   };
   $("rankMore").onclick = () => {
     limit += 60;
@@ -373,39 +382,34 @@ function openRanks(venue = "", initialFilters = {}) {
       return;
     }
     if (b.dataset.player)
-      return leaveHub(() => selectPlayer(+b.dataset.player));
+      return leaveHub(() => selectPlayer(+b.dataset.player, cleanProfile(applied), true));
     const id = +b.dataset.pick;
     if (pick === null || pick === id) {
       pick = pick === id ? null : id;
       show();
       return;
     }
-    const venue = settings().track;
-    leaveHub(() => {
-      openCompare(pick);
-      cmpPidA = pick;
-      cmpPidB = id;
-      $("cmpA").value = DB.players[pick][0];
-      $("cmpB").value = DB.players[id][0];
-      cmpFillFilters();
-      clearCompareFilters();
-      $("compareFiltersPanel").classList.remove("hidden");
-      if (venue) {
-        const option = [...$("cmpTrack").options].find(
-          (o) =>
-            CORE.canonicalTrackKey(o.value) === CORE.canonicalTrackKey(venue),
-        );
-        if (option) {
-          $("cmpTrack").value = option.value;
-          renderComparison();
-        } else toast("Brak toru w porównaniu. Wyświetlono całą karierę.");
-      }
-      pushCurrentRoute();
-    });
+    const pair = {playerA:DB.players[pick][3], playerB:DB.players[id][3], ...applied};
+    leaveHub(() => openCompare(findPidByKey(pair.playerA),findPidByKey(pair.playerB),pair));
   };
   config();
   if (!routeApplying && history.state?.route?.view !== "rankings") pushCurrentRoute();
-  return calculate();
+  return calculate().then(() => {
+    if (!restored || !root.contains(form) || !hub.open) return;
+    const details = form.querySelector("details");
+    if (details) details.open = !!restored.expanded;
+    hub.scrollTop = restored.top;
+    if (restored.focus != null) {
+      const pid = findPidByKey(restored.focus);
+      form.parentElement.querySelector(`[data-${restored.playerFocus?"player":"pick"}="${pid}"]`)?.focus({preventScroll:true});
+    }
+    if (restored.detail) {
+      const d = restored.detail, row=ordered.find(r=>DB.players[r.pid][3]===d.key);
+      const button = row && $("rankTable").querySelector(`[data-pid="${row.pid}"][data-measure="${d.metric}"]`);
+      if (button) openActivityDetail(row,button,d);
+    }
+    restored=null;
+  });
 }
 function resetExplore() {
   hub.close();
@@ -443,10 +447,10 @@ function activityTable(rows, metric, pick) {
     })
     .join("")}</tbody></table>`;
 }
-function openActivityDetail(row, trigger) {
+function openActivityDetail(row, trigger, saved=null) {
   const main = $("rankMain"),
     box = $("rankDetail"),
-    top = hub.scrollTop;
+    top = saved?.top ?? hub.scrollTop;
   const metric = trigger.dataset.measure,
     byTrack = metric === "tracks";
   const missing = byTrack ? "Tor nieustalony" : "Kraj nieustalony";
@@ -455,6 +459,14 @@ function openActivityDetail(row, trigger) {
     limit = 60,
     outerLimit = 60,
     outerTop = 0;
+  if (saved) {
+    limit=saved.limit;
+    outerLimit=saved.outerLimit;
+    outerTop=saved.outerTop;
+    subgroup=list?.find(group=>group.key===saved.subgroup) || null;
+  }
+  $("rankForm").detail=()=>({key:DB.players[row.pid][3],metric,subgroup:subgroup?.key,top,
+    limit,outerLimit,outerTop,scroll:hub.scrollTop,focus:document.activeElement?.dataset.occurrence});
   main.hidden = true;
   box.hidden = false;
   function draw() {
@@ -496,6 +508,7 @@ function openActivityDetail(row, trigger) {
         hub.scrollTop = outerTop;
         return;
       }
+      $("rankForm").detail=null;
       box.hidden = true;
       box.replaceChildren();
       main.hidden = false;
@@ -520,4 +533,8 @@ function openActivityDetail(row, trigger) {
     hub.scrollTop = 0;
   }
   draw();
+  if(saved){
+    $("activityItems").children[saved.focus]?.focus({preventScroll:true});
+    hub.scrollTop=saved.scroll;
+  }
 }

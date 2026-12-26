@@ -1233,46 +1233,93 @@
   }
 
   function playerDeepLinkKey(player) {
-    return normalize(Array.isArray(player) ? player[3] || player[0] : player?.key || player);
+    const key = Array.isArray(player) ? player[3] || player[0] : player?.key || player;
+    if (!validParam("player", key)) return "";
+    // Klucze generatora zachowują ł, w odróżnieniu od wyszukiwarki.
+    return key.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s+/g," ");
   }
 
-  const profileParams = ["fromSeason","toSeason","fromDate","toDate","raceType","capacity","within","formMetric","formLimit","profileSort"];
+  const extraScope = ["fromSeason","toSeason","fromDate","toDate","raceType","capacity",
+    "within","venueCountry","venueTrack","country","age","rawTrack","invalidScope"];
+  const scopeParams = [...extraScope, "season","track","league","competition","leagueFamily","homeAway","lastN"];
+  const profileParams = [...extraScope,"scope","formMetric","formLimit","profileSort"];
   const rankParams = ["metric", "span", "year", "first", "last", "minimum", "track",
     "venueTrack", "venueCountry", "period", "min", "rides", "from", "to", "country",
-    "competition", "type", "league", "nation", "age", "since"];
+    "competition", "type", "league", "nation", "age", "since", "invalidScope"];
+  const options = {
+    age:["u21","senior"], raceType:["team","multi","individual"], homeAway:["HOME","AWAY"],
+    leagueFamily:["premiership","elitserien","denmark"], lastN:["5","10","20","50"],
+    span:["year","range","career"], minimum:["1","3","5","10","20"], min:["1","3","5","10","20"],
+    period:["5","10","20"], metric:["heatAvg","plainAvg","avg","median","starts","heats",
+      "total","bonus","wins","winPct","form","sd","events","tracks","countries"],
+  };
+  function validParam(key, value) {
+    if (typeof value !== "string" || value.length > 512 || !value.trim() ||
+        /[\u0000-\u001f]|^(?:undefined|null|\[object Object\])$/i.test(value)) return false;
+    if (["season","fromSeason","toSeason","from","to","year","first","last"].includes(key))
+      return /^[1-9]\d{3}$/.test(value);
+    if (["since","fromDate","toDate"].includes(key))
+      return /^\d{4}-\d\d-\d\d$/.test(value) && Number.isFinite(Date.parse(value))
+        && new Date(value).toISOString().slice(0,10) === value;
+    if (key === "rides") return /^\d{1,7}$/.test(value);
+    const allowed = options[key === "type" ? "raceType" : key];
+    return !allowed || allowed.includes(value);
+  }
+  function readParams(input, keys) {
+    const result = {};
+    for (const key of keys) {
+      let value = input?.[key];
+      if (value == null || value === "" || (key === "lastN" && !Number(value) && [0,"0"].includes(value))) continue;
+      if (key === "lastN" && typeof value === "number") value = String(value);
+      if (validParam(key, value)) result[key] = key === "lastN" ? Number(value) : value.trim();
+      else result.invalidScope = "1";
+    }
+    return result;
+  }
+  function analysisScope(input = {}) {
+    const scope = readParams(input, scopeParams);
+    if (input.tracks?.length) {
+      if (!Array.isArray(input.tracks) || input.tracks.length > 4096 ||
+          input.tracks.some(t => !validParam("track",t))) scope.invalidScope = "1";
+      else {
+        scope.tracks = [...new Set(input.tracks.map(t => t.trim()))];
+        if (input.trackMode && !["include","exclude"].includes(input.trackMode)) scope.invalidScope = "1";
+        scope.trackMode = input.trackMode === "exclude" ? "exclude" : "include";
+        delete scope.track;
+      }
+    }
+    return scope;
+  }
+  function scopeError(scope) {
+    if (scope.invalidScope) return "Nieprawidłowy filtr. Wyczyść zakres i wybierz filtry ponownie.";
+    if ((scope.fromSeason && scope.toSeason && scope.fromSeason > scope.toSeason) ||
+        (scope.fromDate && scope.toDate && scope.fromDate > scope.toDate))
+      return "Początek zakresu nie może być późniejszy niż koniec.";
+    return "";
+  }
+  function matchesRange(r, f) {
+    return (!f.season || r.season === f.season) &&
+      (!f.fromSeason || r.season >= f.fromSeason) && (!f.toSeason || r.season <= f.toSeason) &&
+      (!f.fromDate || (r.eventDate && r.eventDate >= f.fromDate)) &&
+      (!f.toDate || (r.eventDate && r.eventDate <= f.toDate)) &&
+      (!f.raceType || f.raceType === r.type) && (!f.capacity || f.capacity === r.capacity);
+  }
   function normalizeRoute(route) {
     if (route?.view === "rankings") {
-      const filters = {};
-      for (const key of rankParams) {
-        const value = route.filters?.[key];
-        if (typeof value === "string" && value.length && value.length <= 256) filters[key] = value;
-      }
+      const filters = readParams(route.filters, rankParams);
       return { view: "rankings", filters };
     }
     if (route?.view === "player" && playerDeepLinkKey(route.playerKey)) {
       const playerRoute = {
-        view: "player",
-        playerKey: playerDeepLinkKey(route.playerKey),
+        view: "player", playerKey: playerDeepLinkKey(route.playerKey), ...analysisScope(route),
       };
+      if (route.scope === "explicit") playerRoute.scope = route.scope;
       if (["form", "stats", "threshold"].includes(route.profileView)) playerRoute.profileView = route.profileView;
-      if (route.threshold !== undefined && route.threshold !== null && route.threshold !== "") playerRoute.threshold = route.threshold;
-      for (const field of ["season", "league", "leagueFamily", "competition", "track"]) {
-        if (route[field]) playerRoute[field] = route[field];
-      }
-      if (Array.isArray(route.tracks)) {
-        const tracks = [...new Set(route.tracks.map(String).map((value) => value.trim()).filter(Boolean))];
-        if (tracks.length) {
-          playerRoute.tracks = tracks;
-          playerRoute.trackMode = route.trackMode === "exclude" ? "exclude" : "include";
-          delete playerRoute.track;
-        }
-      }
-      if (["HOME", "AWAY"].includes(route.homeAway)) playerRoute.homeAway = route.homeAway;
-      if (Number(route.lastN)) playerRoute.lastN = Number(route.lastN);
+      if (/^(?:\d{1,5}(?:[.,]\d{1,6})?|[.,]\d{1,6})$/.test(route.threshold)) playerRoute.threshold = route.threshold;
       if (route.pointsMode === "pointsBonus") playerRoute.pointsMode = "pointsBonus";
-      for (const key of profileParams) {
-        if (typeof route[key] === "string" && route[key]) playerRoute[key] = route[key];
-      }
+      if (["heat","points"].includes(route.formMetric)) playerRoute.formMetric = route.formMetric;
+      if (["3","5","10","15","20","all"].includes(route.formLimit)) playerRoute.formLimit = route.formLimit;
+      if (["new","old"].includes(route.profileSort)) playerRoute.profileSort = route.profileSort;
       return playerRoute;
     }
     if (route?.view === "event" && route.eventKey) {
@@ -1283,12 +1330,14 @@
         view: "compare",
         playerA: playerDeepLinkKey(route.playerA),
         playerB: playerDeepLinkKey(route.playerB),
+        ...analysisScope(route),
       };
     }
     if (route?.view === "events") {
       const eventsRoute = { view: "events" };
       for (const field of ["eventSeason", "eventType", "eventLeague", "eventTrack", "eventCompetition", "eventSearch", "eventTeam"]) {
-        if (route[field]) eventsRoute[field] = String(route[field]);
+        if (route[field]) eventsRoute[field] = validParam(field==="eventSeason"?"season":field,route[field])
+          ? route[field] : "Nieprawidłowy filtr";
       }
       if (["latest", "7d", "30d"].includes(route.eventTime)) eventsRoute.eventTime = route.eventTime;
       if (["oldest", "track", "competition"].includes(route.eventSort)) eventsRoute.eventSort = route.eventSort;
@@ -1313,6 +1362,11 @@
       eventTeam: url.searchParams.get("eventTeam"),
       eventTime: url.searchParams.get("eventTime"),
       eventSort: url.searchParams.get("eventSort"),
+    });
+    if (url.searchParams.get("view") === "compare") return normalizeRoute({
+      view:"compare", playerA:url.searchParams.get("cmp.a"), playerB:url.searchParams.get("cmp.b"),
+      ...Object.fromEntries(scopeParams.map(key => [key,url.searchParams.get("cmp."+key)])),
+      tracks:url.searchParams.getAll("cmp.trackItem"), trackMode:url.searchParams.get("cmp.trackMode"),
     });
     const playerKey = playerDeepLinkKey(url.searchParams.get("player"));
     if (playerKey) return normalizeRoute({
@@ -1353,8 +1407,16 @@
       url.searchParams.delete(name);
     }
     for (const key of rankParams) url.searchParams.delete("rank." + key);
+    for (const key of [...url.searchParams.keys()]) if (key.startsWith("cmp.")) url.searchParams.delete(key);
     const normalized = normalizeRoute(route);
-    if (normalized.view === "player") {
+    if (normalized.view === "compare") {
+      url.searchParams.set("view","compare");
+      if (normalized.playerA) url.searchParams.set("cmp.a",normalized.playerA);
+      if (normalized.playerB) url.searchParams.set("cmp.b",normalized.playerB);
+      for (const key of scopeParams) if (normalized[key]) url.searchParams.set("cmp."+key, normalized[key]);
+      for (const track of normalized.tracks || []) url.searchParams.append("cmp.trackItem",track);
+      if (normalized.trackMode) url.searchParams.set("cmp.trackMode",normalized.trackMode);
+    } else if (normalized.view === "player") {
       url.searchParams.set("player", normalized.playerKey);
       if (normalized.profileView) url.searchParams.set("view", normalized.profileView);
       for (const key of profileParams) if (normalized[key]) url.searchParams.set(key, normalized[key]);
@@ -1508,6 +1570,7 @@
     leagueQuickFilterMatches,
     leagueQuickFilters,
     normalize,
+    analysisScope, matchesRange, scopeError,
     normalizeRoute,
     playerDeepLinkKey,
     playerMetric,

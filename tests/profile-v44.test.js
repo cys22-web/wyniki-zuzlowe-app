@@ -47,7 +47,8 @@ test("small-sample warnings follow the requested 1-5 and 6-10 boundaries", () =>
 test("profile lists use the shared chronological sorter after filtering", () => {
   assert.match(html, /Najnowsze pierwsze/);
   assert.match(html, /Najnowsze wyniki są u góry, a najstarsze na dole/);
-  assert.match(app, /profileFilteredModel=CORE\.sortPlayerResults\(CORE\.filterRecords/);
+  const rows = [{season:"2026"}, {season:"2024"}, {season:"2025"}];
+  assert.deepEqual(require("../activity").scopedRecords(rows,{fromSeason:"2025"}),[rows[2],rows[0]]);
   assert.match(app, /filtered=CORE\.sortPlayerResults\(scoped,sortMode\)\.map/);
   assert.match(app, /sorted=sortResultRefs\(rows,'new'\)/);
 });
@@ -107,7 +108,7 @@ test("comparison leads with shared events and keeps full rider result columns", 
   assert.ok(html.indexOf('id="commonSummary"') < html.indexOf('id="cmpResultsA"'));
   assert.match(html, /id="cmpCommonTitle"/);
   assert.match(html, /id="cmpResultsTitle"/);
-  assert.match(app, /CORE\.comparisonContext\(metricRecords\(a\),metricRecords\(b\)\)/);
+  assert.ok(app.includes("ma=CORE.playerMetric(left),mb=CORE.playerMetric(right)"));
   assert.match(app, /eventDate:d\.eventDate/);
   assert.match(app, /Wszystkie wyniki obu zawodników na tym torze/);
   assert.match(app, /stabilnym eventKey/);
@@ -157,15 +158,10 @@ test("global search reuses the main field and routes each grouped result", () =>
 
 test("canonical track and team aliases stay in the PWA filtering layer", () => {
   assert.match(app, /CORE\.canonicalDisplayValues/);
-  assert.ok(app.includes("CORE.canonicalTrackKey(comparisonVenue([y,r]))"));
-  const filter = require("node:vm").runInNewContext(
-    app.slice(app.indexOf("function comparisonVenue"),app.indexOf("function metricRecords"))+";cmpFilterRows",
-    { CORE:require("../app-core.js"), Stats:require("../analytics.js"), val:x=>x,
-      $:id=>({value:id==="cmpTrack"?"City-Park · Miniżużel":""}) }
-  );
-  const entry=league=>["2026",{8:league,9:"City Park"}];
-  const mini=entry("Miniżużel");
-  assert.deepEqual(filter([entry("Polska"),mini]),[mini]);
+  const entry = league => ({season:"2026",league,track:"City Park"});
+  const mini = entry("Miniżużel");
+  assert.deepEqual(require("../activity").scopedRecords([entry("Polska"),mini],
+    {rawTrack:"City-Park · Miniżużel"}),[mini]);
   assert.match(app, /CORE\.buildGlobalSearchIndex/);
   assert.doesNotMatch(app, /stableEventKey\([^)]*canonicalTrackKey/);
 });

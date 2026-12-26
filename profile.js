@@ -8,14 +8,14 @@ const scopeFields = [
   "fromDate",
   "toDate",
   "raceType",
-  "capacity",
+  "capacity", "country", "venueTrack", "venueCountry", "age", "rawTrack",
 ];
 const raceTypes = {
   team: "Mecze",
   multi: "Wielodrużynowe",
   individual: "Indywidualne",
 };
-let profileMemory = null;
+let profileMemory = null, profileInvalid = "", temporaryProfile = false;
 let trackPreferences = {};
 let profileRows = [];
 let missingTracks = new Set();
@@ -29,9 +29,9 @@ function cleanProfile(value) {
       ? s.trim()
       : "";
   const choice = (v, list, fallback = "") => (list.includes(v) ? v : fallback);
-  const season = (s) => (/^20\d\d$/.test(string(s)) ? s : "");
+  const season = (s) => (/^[1-9]\d{3}$/.test(string(s)) ? s : "");
   const date = (s) =>
-    /^20\d\d-\d\d-\d\d$/.test(string(s)) &&
+    /^[1-9]\d{3}-\d\d-\d\d$/.test(string(s)) &&
     Number.isFinite(Date.parse(s)) &&
     new Date(s).toISOString().slice(0, 10) === s
       ? s
@@ -74,6 +74,9 @@ function cleanProfile(value) {
     toDate: date(x.toDate),
     raceType: choice(x.raceType, Object.keys(raceTypes)),
     capacity: string(x.capacity),
+    venueTrack: string(x.venueTrack), venueCountry: string(x.venueCountry),
+    country: string(x.country), rawTrack: string(x.rawTrack),
+    age: choice(x.age, ["u21","senior"]), invalidScope: string(x.invalidScope),
     trackPreferences: {
       from: season(t.from),
       to: season(t.to),
@@ -127,7 +130,7 @@ function setupProfile() {
   };
   for (const id of scopeFields)
     $(id).onchange = () => {
-      if (!$(id).reportValidity()) return;
+      $(id).reportValidity();
       applyFilters();
       persistHistoryContext();
     };
@@ -136,7 +139,7 @@ function setupProfile() {
 }
 
 function rememberProfile(route) {
-  if (route.view !== "player" || !$("keepProfile").checked) return;
+  if (temporaryProfile || route.invalidScope || route.view !== "player" || !$("keepProfile").checked) return;
   const next = cleanProfile({ ...route, sort: sortMode, trackPreferences });
   if (JSON.stringify(next) === JSON.stringify(profileMemory)) return;
   profileMemory = next;
@@ -181,6 +184,7 @@ function setProfileChoice(node, value) {
 }
 
 function restoreProfile(state) {
+  profileInvalid = state.invalidScope;
   playerView = state.profileView;
   sortMode = state.sort;
   activeLeagueFamily = state.leagueFamily;
@@ -191,7 +195,7 @@ function restoreProfile(state) {
   formChartLimit = state.formLimit;
   formChartMetric = state.formMetric;
   trackPreferences = state.trackPreferences;
-  for (const id of ["season", "league", "track", "capacity"])
+  for (const id of ["season", "league", "track", "capacity", ...profileLocations])
     setProfileChoice($(id), state[id]);
   setProfileChoice($("comp"), state.competition);
   setControlValues({
@@ -211,18 +215,12 @@ function restoreProfile(state) {
 
 function profileRange(rows, f) {
   if (!scopeFields.some((k) => f[k])) return rows;
-  return rows.filter(
-    (r) =>
-      (!f.fromSeason || r.season >= f.fromSeason) &&
-      (!f.toSeason || r.season <= f.toSeason) &&
-      (!f.fromDate || (r.eventDate && r.eventDate >= f.fromDate)) &&
-      (!f.toDate || (r.eventDate && r.eventDate <= f.toDate)) &&
-      (!f.raceType || f.raceType === r.type) &&
-      (!f.capacity || f.capacity === r.capacity),
-  );
+  const core = typeof module === "object" ? require("./app-core") : CORE;
+  return rows.filter(r => core.matchesRange(r, f));
 }
 
 function resetProfileScope() {
+  profileInvalid = ""; temporaryProfile = false;
   for (const id of scopeFields) $(id).value = "";
   $("multiTrackSearch").value = "";
   trackPreferences = {
@@ -239,7 +237,8 @@ function scopeChips(add) {
     fromDate: "Od",
     toDate: "Do",
     raceType: "Rodzaj",
-    capacity: "Klasa",
+    capacity: "Klasa", country:"Kraj rozgrywek", venueCountry:"Kraj rozegrania",
+    venueTrack:"Rozpoznany tor", age:"Wiek", rawTrack:"Tor z rodzajem zawodów",
   })) {
     const value = $(id).value;
     if (value)
@@ -249,7 +248,7 @@ function scopeChips(add) {
           ? raceTypes[value]
           : id.endsWith("Date")
             ? fmtDate(value)
-            : value,
+            : $(id).selectedOptions?.[0]?.textContent.split(" · brak dopasowania")[0] || value,
         id,
       );
   }

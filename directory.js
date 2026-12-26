@@ -258,13 +258,15 @@ function openDirectory(team, query = "") {
               rate(s.plainAvg),
             ]),
           );
-        if (ranking) $("fullRank").onclick = () => openRanks(name);
+        const {season,league}=Object.fromEntries(new FormData(filters));
+        if (ranking) $("fullRank").onclick = () => openRanks(name,{from:season,to:season,league});
         content
           .querySelectorAll("[data-roster]")
           .forEach(
             (b) =>
               (b.onclick = () =>
-                leaveHub(() => selectPlayer(+b.dataset.roster))),
+                leaveHub(() => team ? selectPlayer(+b.dataset.roster) :
+                  selectPlayer(+b.dataset.roster,cleanProfile({season,league,rawTrack:name}),true))),
           );
       } else {
         const frequency = (key) =>

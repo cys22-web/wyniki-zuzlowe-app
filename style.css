@@ -5560,3 +5560,13 @@ body:has(#explore[open]){overflow:hidden}
  .activityTable [data-measure] span {display:block;font-size:13px;color:var(--muted);font-weight:500;line-height:17px}
 }
 #rankStatus small {display:block;margin-top:5px;color:var(--muted);font-size:13px;font-weight:500;line-height:1.45}
+
+#cmpAdvanced { margin: 12px 0; }
+#cmpAdvanced summary { cursor: pointer; font-weight: 600; padding-block: 8px; }
+#cmpAdvanced .scopeGrid > label, #profileRange label { min-width: 0; }
+#cmpAdvanced select, #profileRange select, #cmpLink { max-width: 100%; width: 100%; }
+#cmpTracks { height: auto; }
+#cmpNotice, #cmpScope, #playerScope, .activeFilterChips button { overflow-wrap: anywhere; white-space: normal; }
+#cmpAdvanced .scopeGrid { grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); align-items: start; }
+#cmpAdvanced .scopeGrid > label:has(#cmpTracks) { grid-row: span 2; }
+#cmpAdvanced #cmpTracks { height: 118px; }

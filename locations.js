@@ -3,7 +3,7 @@
 // Źródła, ograniczenia i zasady dopasowania w METODYKA.md.
 (function (root, core) {
   "use strict";
-  const version = "geo-8";
+  const version = "geo-9";
   const locations = {
     Polska: {
       Stanowice: "WZ-PL-Stanowice",
@@ -502,7 +502,7 @@
       id,
       country,
       from: 2010,
-      to: 2026,
+      to: null,
     })),
   );
   const key = core.canonicalTrackKey;
@@ -640,7 +640,7 @@
       )
         return { track: "", label: "", country: "" };
       const matches = (index.get(k) || []).filter(
-        (r) => ev.season >= r.from && ev.season <= r.to &&
+        (r) => ev.season >= r.from && (r.to == null || ev.season <= r.to) &&
           (!hint || r.country === hint.country),
       );
       if (hint && !matches.length) return { track: "", label: "", country: "" };
