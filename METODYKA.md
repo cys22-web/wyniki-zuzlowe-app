@@ -39,7 +39,7 @@ Dla sumy drużyny pomijamy jawne oznaczenia braku startu i zastępstwa (NS, Z/Z,
 
 **Różne tory.** Jednostką jest nazwa obiektu po normalizacji przez `CORE.canonicalTrackKey` oraz jawnych odpowiednikach w `locations.js`. Na przykład Praha i Praga dają jedną pozycję. Nie ma łączenia przez podobieństwo. Zachowujemy osobno jawny dopisek minitor i osobne nazwy obiektów. Dla Torunia, Bydgoszczy, Częstochowy, Gdańska i Rybnika stosujemy rozróżnienie minitoru z oznaczenia miniżużla używanego przez aplikację. Dla pozostałych sam dopisek dyscypliny ze starego `Stats.trackKey` nie tworzy nowego obiektu. Kryterium filtra Tor nadal odwołuje się do źródłowego zestawienia z dyscypliną. Różnych obiektów zapisanych identycznie bez rozróżniających metadanych nie da się wiarygodnie oddzielić. Nazwany tor bez mapowania kraju może zwiększyć liczbę torów. Puste pola, oznaczenia braku danych i kolizje odrębnych lokalizacji słownika trafiają do braków.
 
-**Różne kraje.** WZDB v4 nie podaje zweryfikowanego kraju obiektu. Używamy lokalnego słownika lokalizacji `geo-8` ograniczonego do sezonów 2010–2026. Poszczególne wpisy mają domknięty zakres obowiązywania. Poza zakresem potwierdzenia nie przenosimy współczesnych granic na inne sezony. Przy rozbieżnych wskazaniach lub bez rozpoznania pokazujemy „Kraj nieustalony”. Narodowość zawodnika nie rozstrzyga lokalizacji. Wyjątek dotyczący danych rozgrywek i gospodarzy opisano poniżej. Lista krajów obejmuje rozpoznaną część historii. Grupy braków są dostępne po kliknięciu liczby, także zera. W całym okresie każda jednostka liczy się raz. Suma udziałów w grupach z brakami odpowiada liczbie zawodów zawodnika.
+**Różne kraje.** WZDB v4 nie podaje zweryfikowanego kraju obiektu. Używamy lokalnego słownika lokalizacji `geo-9` od sezonu 2010. Brak daty końcowej oznacza dalszą ważność. Jawna granica końcowa jest włączna. Przy rozbieżnych wskazaniach lub bez rozpoznania pokazujemy „Kraj nieustalony”. Narodowość zawodnika nie rozstrzyga lokalizacji. Wyjątek dotyczący danych rozgrywek i gospodarzy opisano poniżej. Lista krajów obejmuje rozpoznaną część historii. Grupy braków są dostępne po kliknięciu liczby, także zera. W całym okresie każda jednostka liczy się raz. Suma udziałów w grupach z brakami odpowiada liczbie zawodów zawodnika.
 
 ### Filtrowanie lokalizacji w rankingach
 
@@ -68,3 +68,22 @@ GeoNames potwierdza położenie miejscowości. Nie jest rejestrem stadionów ani
 ### Porównanie WZDB
 
 Przy wielu wydarzeniach o wspólnym kluczu grupy porównanie obejmuje także tabelę zespołów i stronę każdego uczestnika w jego własnym wierszu. Różnica wywołuje pojedynczy komunikat „Niejednoznaczne wydarzenia · weryfikacja”. Sprawdzenie należy do użytkownika. Nie tworzono automatycznych par i nie zmieniono formatu CSV.
+
+## Przenoszenie zakresu od 6.6.1
+
+| Źródło | Profil i porównanie |
+| --- | --- |
+| Aktywność, span=year | season z year |
+| Aktywność, span=range | fromSeason i toSeason z first i last, każda granica opcjonalna |
+| Aktywność, span=career | bez ograniczeń lat |
+| Statystyki | fromSeason i toSeason z aktywnych from i to |
+| country i league | kraj rozgrywek według Stats.country i etykieta ligi |
+| venueCountry i venueTrack | kraj rozegrania i identyfikator WZLocations.resolve |
+| track w rankingu | rawTrack według Stats.trackKey z rozróżnieniem dyscypliny |
+| track lub trackItem w profilu | pojedyncza nazwa źródłowa lub lista uwzględniana albo wykluczana |
+| type, competition, age | raceType, competition, age w dniu zawodów |
+| Forma, period | lastN osobno dla każdego zawodnika |
+
+Minima, narodowość, metryka, kolejność i granica ostatniego startu dotyczą kwalifikacji do rankingu. Liczba wydarzeń zlicza udział w każdym logicznym wydarzeniu raz. Liczba startów zlicza wszystkie dopasowane wiersze. Dwa wiersze tej samej osoby w jednych zawodach dają dwa starty i jeden udział. Wiek wymaga pełnej daty urodzenia i wydarzenia. Filtry dat, sezonów, klasy, rodziny ligi, dom/wyjazd, tekstu i torów stosujemy przed wyborem N występów. Reguły punktów, bonusów, średnich, klasyfikacji składu i mergeAdjacentEvents pozostają bez zmian.
+
+Profil otwarty z rankingu ma tymczasowy zakres. Jawny link wygrywa z ustawieniami odbiorcy, także dla całej kariery oznaczonej scope=explicit. Dawny adres z samym player nadal korzysta z preferencji. W porównaniu view=compare pola cmp.a i cmp.b oznaczają stabilne klucze WZDB, pozostałe pola cmp.* opisują ograniczenia. Wielokrotne cmp.trackItem pozwala zachować przecinki. W rankingu nadal obowiązuje rank.*. Brak opcji nie rozszerza zakresu, a odwrócone granice wymagają korekty. Po zmianie danych identyczny adres może pokazać inne wyniki.
