@@ -100,3 +100,11 @@ test("14+1 in five rides gives distinct labelled metrics",()=>{
   assert.equal(core.formSeries(rows,1,"heat")[0].value,2.8);
   assert.match(read("index.html"),/data-form-metric="heat">Średnia biegowa bez bonusów/);
 });
+
+test("ukrycie źródła zachowuje lokalny import i ponowne pobranie WZDB",()=>{
+  const html=read("index.html");
+  assert.match(html,/accept="\.xlsm,\.xlsx/);
+  assert.match(html,/id="resetDB"/);
+  assert.doesNotMatch(html,/href="[^"]*\.xls[xm]?"/i);
+  assert.match(read("app.js"),/Automatyczna baza WZDB/);
+});

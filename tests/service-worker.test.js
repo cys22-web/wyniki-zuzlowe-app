@@ -74,3 +74,15 @@ test("service worker sends WZDB directly to network with the original request", 
   assert.equal(fetches[0].request, request);
   assert.equal(fetches[0].options.cache, "no-store");
 });
+
+test("every script in the offline shell returns a cached response without a network", async () => {
+  const { context, handlers } = serviceWorkerContext();
+  context.fetch = async () => { throw Error("offline"); };
+  context.caches.open = async () => ({match: async request => request.url});
+  for (const script of vm.runInContext('APP_SHELL.filter(f=>f.endsWith(".js"))', context)) {
+    const request = {method:"GET",url:"https://app.example/"+script};
+    let response;
+    handlers.fetch({request,respondWith(value){response=value;}});
+    assert.equal(await response, request.url, script);
+  }
+});

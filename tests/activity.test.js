@@ -327,7 +327,7 @@ test("zweryfikowane nazwy miejsc i aliasy korzystają z lokalizacji niezależnie
     );
     assert.equal(
       L.resolve({ track, season: 2027, league: "International" }).country,
-      "",
+      country,
       track,
     );
   }
@@ -356,7 +356,7 @@ test("Ipswich i Newcastle · kraj z oznaczenia toru lub rozgrywek", () => {
     for (const missing of [
       venue("International"), venue("Sparing"), venue("Miniżużel"),
       venue("Australia", " (GBR)"), venue("Championship", " (AUS)"),
-      venue("Championship", "", 2009), venue("Australia", " (AUS)", 2027),
+      venue("Championship", "", 2009), venue("Australia", " (AUS)", 2009),
     ]) assert.deepEqual(missing, { track: "", label: "", country: "" });
   }
   assert.equal(L.resolve({ track: "Inny", season: 2026, league: "Championship" }).country, "");
@@ -404,9 +404,9 @@ test("potwierdzone kraje torów obejmują także zawody międzynarodowe i miniż
   };
   for (const [track, country] of Object.entries(venues)) {
     for (const league of ["International", "Miniżużel", "Sparing"]) {
-      for (const season of [2010, 2026])
+      for (const season of [2010, 2026, 2027, 2028, 2175])
         assert.equal(L.resolve({ track, season, league }).country, country, track);
-      for (const season of [2009, 2027])
+      for (const season of [2009])
         assert.equal(L.resolve({ track, season, league }).country, "", track);
     }
   }
@@ -447,7 +447,7 @@ test("geo-5 · potwierdzone nazwy, zakres sezonów i brak zgadywania po lidze", 
     for (const track of tracks) {
       for (const season of [2009, 2010, 2026, 2027]) {
         const venue = L.resolve({ track, season, league: "International" });
-        assert.equal(venue.country, season >= 2010 && season <= 2026 ? country : "", track);
+        assert.equal(venue.country, season >= 2010 ? country : "", track);
       }
     }
   }
@@ -498,7 +498,7 @@ test("geo-6 · potwierdzone kraje obowiązują niezależnie od dyscypliny", () =
       for (const league of ["International", "Grasstrack", "Longtrack", "Miniżużel"]) {
         for (const season of [2009, 2010, 2026, 2027]) {
           const venue = L.resolve({ track, season, league });
-          assert.equal(venue.country, season >= 2010 && season <= 2026 ? country : "", track);
+          assert.equal(venue.country, season >= 2010 ? country : "", track);
         }
       }
     }
@@ -552,12 +552,12 @@ test("Queensland, Kent i Niska zachowują własne nazwy po przypisaniu kraju", (
     ["Kent", "Wielka Brytania"],
     ["Niska", "Niemcy"],
   ]) {
-    for (const season of [2010, 2026]) {
+    for (const season of [2010, 2026, 2027, 2028, 2175]) {
       const venue = L.resolve({ track: track.toLowerCase(), season, league: "International" });
       assert.equal(venue.country, country);
       assert.equal(venue.label, track);
     }
-    for (const season of [2009, 2027])
+    for (const season of [2009])
       assert.equal(L.resolve({ track, season }).country, "");
   }
 });
@@ -591,7 +591,7 @@ test("geo-8 · wszystkie 59 potwierdzonych nazw ma kraj w sezonach 2010–2026",
     for (const track of tracks) {
       for (const season of [2009, 2010, 2026, 2027]) {
         const venue = L.resolve({ track, season, league: "International" });
-        assert.equal(venue.country, season >= 2010 && season <= 2026 ? country : "", track);
+        assert.equal(venue.country, season >= 2010 ? country : "", track);
       }
     }
   }
@@ -658,4 +658,52 @@ test("raport braków wskazuje poszczególne zawody bez ustalonego toru lub kraju
   assert.deepEqual(A.missingLocations(index).map(row => [row.eventKey, row.reason]), [
     ["missing", "Tor i kraj nieustalone"], ["unknown", "Kraj nieustalony"],
   ]);
+});
+
+const records661 = [
+  ["2024","Masarna","Polska","2024-05-01"], ["2026","Avesta","Polska","2026-05-02"],
+  ["2026","Masarna","Szwecja",""], ["2027","Avesta","Polska","2027-06-01"],
+  ["2028","Avesta","Polska","2028-05-01"], ["2175","Krosno","Polska","2175-01-01"]
+].map(([season,track,league,eventDate],i)=>({season,track,league,eventDate,eventKey:"k"+i,order:i,
+  competition:"Puchar",type:"individual",capacity:"500",homeAway:i%2?"HOME":"AWAY"}));
+for (const metric of ["events","tracks","countries","heatAvg","plainAvg","avg","median","starts","heats",
+  "total","bonus","wins","winPct","sd","form"]) {
+  test("rzeczywisty zakres i klucze wydarzeń · "+metric,()=>{
+    const active=A.active(metric);
+    const f={metric,span:"range",year:"2175",first:active?"2024":"2028",last:active?"2026":"2175",
+      from:active?"2028":"2024",to:active?"2175":"2026",period:"5",country:"Polska",
+      venueCountry:"Szwecja",venueTrack:"avesta",competition:"Puchar",type:"individual",
+      nation:"Australia",minimum:"20",min:"10",since:"2026-01-01",rides:"30"};
+    const scope=A.rankingScope(f);
+    assert.deepEqual(A.scopedRecords(records661,scope).map(r=>r.eventKey),["k0","k1"]);
+    assert.ok(!("minimum" in scope || "nation" in scope || "since" in scope));
+    assert.equal(scope.lastN,metric==="form"?5:undefined);
+    assert.deepEqual(A.scopedRecords(records661,A.rankingScope({...f,track:"Masarna"})),[records661[0]]);
+  });
+}
+test("otwarte granice, wiek w dniu zawodów, brak daty, dom/wyjazd i brak dopasowania",()=>{
+  const keys=f=>A.scopedRecords(records661,f,"2005-05-02").map(r=>r.eventKey);
+  assert.deepEqual(keys({age:"u21"}),["k0","k1"]);
+  assert.deepEqual(keys({age:"senior"}),["k3","k4"]);
+  assert.deepEqual(keys({toSeason:"2024"}),["k0"]);
+  assert.deepEqual(keys({fromSeason:"2027",homeAway:"HOME"}),["k3","k5"]);
+  assert.deepEqual(keys({venueTrack:"brak"}),[]);
+  assert.deepEqual(keys({fromSeason:"2027",toSeason:"2026"}),[]);
+  assert.deepEqual(keys({capacity:"250"}),[]);
+  assert.deepEqual(keys({tracks:["Masarna","Krosno"],trackMode:"exclude"}),["k1","k3","k4"]);
+});
+test("pamięć rankingu rozróżnia sezon i karierę mimo ukrytego roku",async()=>{
+  const {db}=make();
+  const events=records661.map((r,i)=>({...r,eventIndex:i}));
+  db.players=[["A",0,null,"a"]];
+  for(const [i,r] of events.entries()){
+    db.events[r.season]??=[];db.events[r.season][i]=[0,1];db.years[r.season]=[[0]];
+  }
+  const calculate=A.createCache(db,events);
+  for(const metric of ["events","tracks","countries"]){
+    for(const [span,count] of [["year",1],["career",6]]){
+      const result=await calculate({span,metric,year:"2175",from:"2026",to:"2026"},()=>true,()=>{});
+      assert.equal(result.rows[0].events,count);
+    }
+  }
 });

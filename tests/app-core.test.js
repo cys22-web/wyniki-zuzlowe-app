@@ -1100,3 +1100,29 @@ test("link do rankingu zachowuje filtry i usuwa je przy przejściu do profilu", 
   assert.doesNotMatch(player, /rank\./);
   assert.deepEqual(core.routeFromUrl(url + "&rank.unexpected=injected"), route);
 });
+
+test("porównanie przenosi stabilną parę i wszystkie ograniczenia, bez odziedziczonego rankingu", () => {
+  const route = {view:"compare", playerA:"łukasz a", playerB:"a & b",
+    fromSeason:"2024", toSeason:"2175", fromDate:"2024-02-29", toDate:"2175-01-03",
+    tracks:["Łódź, Polska","A & B #2"], trackMode:"exclude", country:"Polska", venueCountry:"Australia",
+    venueTrack:"ipswich (aus)", raceType:"team", capacity:"500", homeAway:"HOME", age:"u21",
+    leagueFamily:"denmark", league:"Dania", competition:"Liga", within:"Żółć + ?",lastN:10};
+  const link=core.urlForRoute("https://example.test/?rank.year=2024&player=x&trackItem=abc",route);
+  assert.deepEqual(core.routeFromUrl(link),route);
+  assert.equal(new URL(core.urlForRoute(link,{view:"home"})).search,"");
+});
+test("jawna kariera, niepełna para i stare listy torów", () => {
+  const route={view:"player",playerKey:"a",scope:"explicit"};
+  assert.deepEqual(core.routeFromUrl(core.urlForRoute("/",route)),route);
+  assert.deepEqual(core.routeFromUrl("?view=compare&cmp.a=a&cmp.unknown=x"),{view:"compare",playerA:"a",playerB:""});
+  assert.deepEqual(core.routeFromUrl("?player=a&tracks=A,B").tracks,["A","B"]);
+});
+test("niepoprawny filtr z URL zawsze pozostawia błąd zakresu", () => {
+  for(const param of ["fromDate=2027-02-29","fromSeason=20","lastN=-1","age=unknown","track="+"x".repeat(513),
+    "fromSeason=2028&cmp.toSeason=2027","fromDate=2026-03-01&cmp.toDate=2026-02-28"]) {
+    const route=core.routeFromUrl("?view=compare&cmp."+param);
+    assert.ok(core.scopeError(route),param);
+    assert.ok(core.scopeError(core.routeFromUrl(core.urlForRoute("/",route))));
+  }
+  assert.ok(core.routeFromUrl("?view=rankings&rank.year=foo").filters.invalidScope);
+});

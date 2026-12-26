@@ -264,3 +264,10 @@ test("unreadable bonus is never labeled as included", () => {
   assert.match(text, /8\+\? pkt/);
   assert.match(text, /Śr. bez bonusów 2,000/);
 });
+
+test("filtry profilu zachowują późniejsze sezony i oddzielne kraje",()=>{
+  const scope={venueCountry:"Szwecja",country:"Polska",venueTrack:"avesta",age:"senior",
+    fromSeason:"2027",toSeason:"2175",toDate:"2175-02-01",rawTrack:"Masarna"};
+  const saved=cleanProfile(scope);
+  for (const [k,v] of Object.entries(scope)) assert.equal(saved[k],v);
+});

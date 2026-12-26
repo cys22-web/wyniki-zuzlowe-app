@@ -243,3 +243,10 @@ test("missing Web Crypto prevents activation of an unchecked download", async()=
     fetchImpl:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)})
   }), /SHA-256/);
 });
+
+test("rozszerzenia manifestu nie wymuszają zmiany WZDB v4, decyduje SHA",()=>{
+  const next={...version,seasonStats:{detected:[2026,2027,2028],empty:[2028],populated:[2026,2027]}};
+  assert.equal(update.validateVersion(next),next);
+  assert.equal(update.needsDatabaseUpdate(version,next),false);
+  assert.equal(update.needsDatabaseUpdate(version,{...next,wzdb_sha256:"d".repeat(64)}),true);
+});

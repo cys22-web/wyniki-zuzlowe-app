@@ -33,13 +33,15 @@ def fixture(large=False):
             rows.append([pid, points, points, 0, 0, 0, 0, 0, 3, track, competition, round_id, 0, 0, 14])
 
     if large:
-        for i in range(23037):
-            ids=[((i//17)*14+i%17+j) % len(players) for j in range(14 if i<23036 else 5)]
+        # Dodatkowe lata, ta sama liczebność obsady.
+        seasons = 25 if mode=="growth" else 17
+        for i in range(34000 if mode=="growth" else 23037):
+            ids=[((i//seasons)*14+i%seasons+j) % len(players) for j in range(5 if i==23036 else 14)]
             # Keep one long history for checking both pagers on the same input.
             if i<120 and 0 not in ids:
                 ids[0]=0
-            add(2010+i%17, 5+i%4, ids,
-                f"{2010+i%17}-05-{i%28+1:02d}", points=9+i%3)
+            add(2010+i%seasons, 5+i%4, ids,
+                f"{2010+i%seasons}-05-{i%28+1:02d}", points=9+i%3)
     else:
         add(2026, 5, [0, 1, 0], "2026-03-01", 11)
         add(2026, 5, [0, 1], "2026-04-01", 12)
@@ -357,13 +359,13 @@ def ranking_fixture():
 
 def main():
     with sync_playwright() as pw, tempfile.TemporaryDirectory() as folder, serve() as url:
-        payload=packed(ranking_fixture() if mode=="ranking-links" else fixture(mode=="bench"))
+        payload=packed(ranking_fixture() if mode=="ranking-links" else fixture(mode in ("bench","growth")))
         if mode=="upgrade":
             upgrade(pw,folder,url,payload)
             return
         ctx,page=session(pw,folder,url,payload)
         try:
-            if mode=="bench":bench(page)
+            if mode in ("bench","growth"):bench(page)
             elif mode=="ranking-links":check_ranking_links(page,ctx)
             else:check(page)
         except Exception:
@@ -467,7 +469,10 @@ def upgrade(pw,folder,url,payload):
 def bench(page):
     page.set_viewport_size({"width":1440,"height":1000})
     js=page.evaluate
-    assert js("DB.stats.rows===322509 && eventIndex.length===23037")
+    if mode=="growth":
+        assert js("DB.stats.rows===475991 && eventIndex.length===34000 && eventIndex[0].season==='2034'")
+    else:
+        assert js("DB.stats.rows===322509 && eventIndex.length===23037")
     print("Chromium",page.context.browser.version if page.context.browser else js("navigator.userAgent"),"1440x1000",js("DB.stats"))
     js("""()=>{
         const f={metric:"events",from:"",to:"",minimum:"1"};
